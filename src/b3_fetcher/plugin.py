@@ -7,9 +7,10 @@ import logging
 import threading
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from quantilica.cli.sdk import CheckPlan, CheckPlanItem, FetcherApp
+from quantilica.core.http import HttpClient
 from quantilica.core.registry import FetcherInfo
 from quantilica.core.sync import FreshnessPolicy
 
@@ -132,6 +133,15 @@ class B3FetcherApp(FetcherApp):
         self._unavailable_lock = threading.Lock()
         self._unavailable: dict[str, set[dt.date]] = {}
 
+    def _http(self) -> HttpClient:
+        """Cliente HTTP: ``requestname`` e ``portfolio`` só existem por HTTP.
+
+        O SDK tipa ``self.client`` como ``HttpClient | FtpClient``; o app da B3
+        usa o cliente padrão (HTTP), então o ``cast`` reflete o que está
+        instalado.
+        """
+        return cast(HttpClient, self.client)
+
     def download_datasets(
         self,
         entries: list[dict[str, Any]],
@@ -244,14 +254,14 @@ class B3FetcherApp(FetcherApp):
             )
         group = str(entry["group"])
         if protocol == "portfolio":
-            payload = self.client.get(entry["url"]).json()
+            payload = self._http().get(entry["url"]).json()
             entry = {**entry, **self._portfolio_date_fields(payload)}
         output = self.path_builder(output_dir, entry, None)
         if dry_run or (output.exists() and not force):
             return output
         if protocol == "requestname":
             try:
-                url = resolve_download_url(self.client, entry["url"])
+                url = resolve_download_url(self._http(), entry["url"])
             except B3FileUnavailableError:
                 logger.info("%s: B3 sem arquivo (feriado/sem pregão)", entry["id"])
                 self._record_unavailable(group, entry)
@@ -282,7 +292,9 @@ class B3FetcherApp(FetcherApp):
             try:
                 entry = {
                     **entry,
-                    **self._portfolio_date_fields(self.client.get(entry["url"]).json()),
+                    **self._portfolio_date_fields(
+                        self._http().get(entry["url"]).json()
+                    ),
                 }
             except B3ProtocolError:
                 return self._plan(entry, output_dir, "skip-unavailable", "sem-carteira")
@@ -291,7 +303,7 @@ class B3FetcherApp(FetcherApp):
             return self._plan(entry, output_dir, "skip-up-to-date", "arquivo-final")
         if protocol == "requestname":
             try:
-                resolve_download_url(self.client, entry["url"])
+                resolve_download_url(self._http(), entry["url"])
             except B3FileUnavailableError:
                 return self._plan(entry, output_dir, "skip-unavailable", "b3-400")
         return self._plan(entry, output_dir, "download", "ausente")

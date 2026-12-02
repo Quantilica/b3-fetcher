@@ -309,6 +309,9 @@ def read_derivativos_agro(path: Path) -> dict[str, pl.DataFrame]:
     if first.lower().startswith("status do arquivo"):
         skip = 1  # "Status do Arquivo: Final" antes do cabeçalho
     df = read_csv_resilient(path, separator=";", infer_schema=False, skip_rows=skip)
+    # ``read_csv_resilient`` devolve DataFrame ou LazyFrame; aqui a leitura é
+    # sempre eager (``lazy`` fica no padrão ``False``).
+    assert isinstance(df, pl.DataFrame)
     missing = {"RptDt", "TckrSymb", "Asst", "SgmtNm"} - set(df.columns)
     if missing:
         raise ValueError(f"cabeçalho inesperado, faltam {sorted(missing)}")
