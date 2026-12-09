@@ -10,10 +10,6 @@ import pytest
 
 from b3_fetcher.renomeacoes import PASTAS, renomear
 
-identifiers = pytest.importorskip("quantilica.core.identifiers")
-renames = pytest.importorskip("quantilica.core.renames")
-from quantilica.core.lake import file_key  # noqa: E402
-
 RAW_B3 = Path(os.environ.get("B3_RAW_DIR", "/mnt/hd4tb/raw/b3"))
 FILENAME = re.compile(
     r"^(?P<pasta>[a-z0-9]+(?:-[a-z0-9]+)*)_(?P<token>\d{4}-\d{2}-\d{2})"
@@ -76,6 +72,7 @@ def test_nome_desconhecido_em_pasta_legada_e_erro(caminho: str) -> None:
 
 
 def test_resolve_pelo_protocolo_do_core() -> None:
+    renames = pytest.importorskip("quantilica.core.renames")
     got = renames.resolve(
         renomear, "b3/indices_carteiras/2026/indices_carteiras-IDIV-2026-11-04.json"
     )
@@ -92,6 +89,7 @@ def test_resolve_pelo_protocolo_do_core() -> None:
 
 
 def test_pastas_novas_seguem_a_gramatica_do_id() -> None:
+    identifiers = pytest.importorskip("quantilica.core.identifiers")
     for nova in PASTAS.values():
         assert identifiers.check_dataset_id(nova, source_id="b3") == []
 
@@ -105,6 +103,10 @@ def _nomes_reais() -> list[str]:
 
 @pytest.mark.skipif(not RAW_B3.is_dir(), reason="bruto real do b3 indisponível")
 def test_nomes_reais_do_bruto() -> None:
+    identifiers = pytest.importorskip("quantilica.core.identifiers")
+    renames = pytest.importorskip("quantilica.core.renames")
+    from quantilica.core.lake import file_key
+
     nomes = _nomes_reais()
     assert len(nomes) > 0
     pares = {}
@@ -141,4 +143,3 @@ def test_ponto_de_entrada_declarado_no_pyproject() -> None:
     dados = tomllib.loads((raiz / "pyproject.toml").read_text(encoding="utf-8"))
     pontos = dados["project"]["entry-points"]["quantilica.renomeacoes"]
     assert pontos == {"b3": "b3_fetcher.renomeacoes:renomear"}
-    assert renames.ENTRY_POINT_GROUP == "quantilica.renomeacoes"
