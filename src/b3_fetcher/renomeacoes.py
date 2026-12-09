@@ -13,7 +13,8 @@ arquivos diários:
 O carimbo ``@AAAAMMDD`` não se inventa na renomeação: arquivos sem carimbo
 continuam sem ele, e um carimbo já gravado é mantido. ``cotacaohistorica`` já
 está na convenção e não muda, assim como o que já tem o nome novo (a regra é
-idempotente). Um nome desconhecido numa pasta legada é erro (``ValueError``):
+idempotente). Um caminho desconhecido sob uma pasta legada (nome fora do padrão, ou
+profundidade diferente de ``<pasta>/<ano>/<arquivo>``) é erro (``ValueError``):
 renomear só a pasta deixaria o arquivo fora da convenção.
 
 A regra devolve só o caminho novo; o ``dataset_id`` é a pasta nova (segundo
@@ -60,15 +61,22 @@ def renomear(caminho: str) -> str | None:
             padrão conhecido.
     """
     partes = caminho.split("/")
-    if len(partes) != 4 or partes[0] != SOURCE_ID:
+    if len(partes) < 3 or partes[0] != SOURCE_ID:
         return None
-    _, pasta, ano, nome = partes
+    pasta = partes[1]
     padrao = _NOME.get(pasta)
     if padrao is None:
         return None
-    achado = padrao.match(nome)
+    # Tudo o que está sob uma pasta legada, em qualquer profundidade, ou casa com o
+    # padrão (``<pasta>/<ano>/<arquivo>``) ou é erro: renomear só a pasta deixaria o
+    # arquivo fora da convenção.
+    nome = partes[-1]
+    achado = padrao.match(nome) if len(partes) == 4 else None
     if achado is None:
-        raise ValueError(f"Nome fora do padrão em {pasta}/: {nome!r}")
+        raise ValueError(
+            f"Caminho fora do padrão em {pasta}/: {'/'.join(partes[1:])!r}"
+        )
+    ano = partes[2]
     nova = PASTAS[pasta]
     slug = _slug(achado["indice"]) if "indice" in achado.groupdict() else ""
     base = "_".join(p for p in (nova, achado["data"], slug) if p)

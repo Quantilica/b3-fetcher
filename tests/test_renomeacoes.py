@@ -55,7 +55,7 @@ def test_idempotente_e_ignora_o_que_nao_e_do_b3() -> None:
         renomear("ibge/derivativos_agro/2026/derivativos_agro-2026-11-18.csv") is None
     )
     assert renomear("b3/_documentacao/derivativos-agro/dicionario.md") is None
-    assert renomear("b3/derivativos_agro/arquivo.csv") is None
+    assert renomear("b3/derivativos_agro") is None
 
 
 @pytest.mark.parametrize(
@@ -67,6 +67,23 @@ def test_idempotente_e_ignora_o_que_nao_e_do_b3() -> None:
     ],
 )
 def test_nome_desconhecido_em_pasta_legada_e_erro(caminho: str) -> None:
+    with pytest.raises(ValueError, match="fora do padrão"):
+        renomear(caminho)
+
+
+@pytest.mark.parametrize(
+    "caminho",
+    [
+        "b3/derivativos_agro/arquivo.csv",
+        "b3/derivativos_agro/2026/extra/derivativos_agro-2026-11-18.csv",
+        "b3/indices_carteiras/2026/11/indices_carteiras-IBOV-2026-11-04.json",
+        "b3/indices_carteiras/LEIAME.md",
+        "b3/derivativos_agro/2026/derivativos_agro-2026-11-18.csv.manifest.json",
+    ],
+)
+def test_qualquer_profundidade_sob_pasta_legada_fora_do_padrao_e_erro(
+    caminho: str,
+) -> None:
     with pytest.raises(ValueError, match="fora do padrão"):
         renomear(caminho)
 
