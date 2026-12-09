@@ -12,6 +12,8 @@ O `b3-fetcher` coleta três conjuntos de dados da B3 e os converte para o lake H
 - **`derivativos_agro`:** posições em aberto de derivativos do segmento `AGRIBUSINESS` (`DerivativesOpenPosition`, CSV diário em duas etapas via token).
 - **`indices_carteiras`:** composição teórica e pesos vigentes dos índices IBOV, IBRX100, SMLL, IDIV, IFIX e IFIL (`GetPortfolioDay`, JSON).
 
+**Renomeação do bruto.** O pacote declara a regra de renomeação para a convenção do identificador (ponto de entrada `quantilica.renomeacoes`, `b3_fetcher.renomeacoes:renomear`), usada por `quantilica-workers ingest renomear b3`: `derivativos_agro` e `indices_carteiras` viram `derivativos-agro` e `indices-carteiras`, e os arquivos passam a `<pasta>_<AAAA-MM-DD>[_<índice>][@<carimbo>].<ext>`. As pastas legadas `cotacaohistorica-diario` e `cotacaohistorica-mensal` (coleta antiga de 2014 a abril de 2023) mantêm o nome e trocam o prefixo do arquivo pela pasta e o token por `AAAA-MM-DD` e `AAAA-MM`. O COTAHIST anual (`cotacaohistorica/`) não muda.
+
 Esta biblioteca faz parte do ecossistema Quantilica. O escopo é **download + leitura + conversão para o lake + manifest**: a carga em banco de dados pertence à camada de aplicação/loader, não ao fetcher.
 
 ## Instalação

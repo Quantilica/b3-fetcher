@@ -53,6 +53,9 @@ b3 = "b3_fetcher.plugin:app"
 [project.entry-points."quantilica.lake"]
 b3 = "b3_fetcher.lake:converter"
 
+[project.entry-points."quantilica.renomeacoes"]
+b3 = "b3_fetcher.renomeacoes:renomear"
+
 [dependency-groups]
 dev = [
     "pyright>=1.1.400",
