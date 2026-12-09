@@ -10,6 +10,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ### Adicionado
 
 - `b3_fetcher.renomeacoes.renomear` e ponto de entrada `quantilica.renomeacoes` (`b3`): regra de renomeação do bruto para a convenção do identificador (lote 0). `derivativos_agro` vira `derivativos-agro` e `indices_carteiras` vira `indices-carteiras`; o arquivo passa a `<pasta>_<AAAA-MM-DD>[_<índice em kebab minúsculo>][@<carimbo>].<ext>`. Arquivos sem carimbo continuam sem ele (o carimbo não se inventa); `cotacaohistorica` e os nomes já novos não mudam; qualquer caminho sob uma pasta legada, em qualquer profundidade, que não casa com o padrão é erro (`ValueError`). A coleta (`storage.py`) ainda grava os nomes antigos: a troca é o lote 0 da Fase F.
+- Regra de renomeação para as pastas legadas do COTAHIST: `cotacaohistorica-diario/<ano>/cotacaohistorica_<AAAAMMDD>@<c>.<ext>` passa a `cotacaohistorica-diario/<ano>/cotacaohistorica-diario_<AAAA-MM-DD>@<c>.<ext>` e `cotacaohistorica-mensal/<ano>/cotacaohistorica_<AAAAMM>@<c>.<ext>` a `cotacaohistorica-mensal/<ano>/cotacaohistorica-mensal_<AAAA-MM>@<c>.<ext>` (prefixo = pasta, token com hífens; a pasta não muda). Fora do padrão nessas pastas é `ValueError`; o nome já novo e o `cotacaohistorica/` anual dão `None`. O formato do diário foi conferido nos 248 arquivos do bruto real; o do mensal **não foi confirmado** (a coleta de 2014 a abril de 2023 não está no bruto local) e segue o formato que o `lake.py` já assume.
+- `test_nomes_reais_do_bruto` lê todas as pastas de `/mnt/hd4tb/raw/b3/` (sem supor a lista) e exige nenhum par colidindo, todo nome novo na gramática do identificador e prefixo = pasta.
 - Teste da saída do `convert` sem o extra `analysis`.
 
 ## [0.5.4] - 2026-11-28
