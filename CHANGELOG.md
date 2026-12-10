@@ -7,6 +7,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.6.0] - 2026-12-09
+
 ### Adicionado
 
 - `b3_fetcher.renomeacoes.renomear` e ponto de entrada `quantilica.renomeacoes` (`b3`): regra de renomeação do bruto para a convenção do identificador. `derivativos_agro` vira `derivativos-agro` e `indices_carteiras` vira `indices-carteiras`; o arquivo passa a `<pasta>_<AAAA-MM-DD>[_<índice em kebab minúsculo>][@<carimbo>].<ext>`. Arquivos sem carimbo continuam sem ele (o carimbo não se inventa); `cotacaohistorica` e os nomes já novos não mudam; qualquer caminho sob uma pasta legada, em qualquer profundidade, que não casa com o padrão é erro (`ValueError`). A coleta (`storage.py`) ainda grava os nomes antigos; a troca vem numa versão seguinte, junto com a leitura dos nomes novos pelo conversor do lake.
