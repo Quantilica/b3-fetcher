@@ -1,4 +1,4 @@
-"""Regra de renomeação do bruto da B3 (convenção do identificador, lote 0)."""
+"""Regra de renomeação do bruto da B3 (convenção do identificador)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import pytest
 
 from b3_fetcher.renomeacoes import PASTAS, renomear
 
-RAW_B3 = Path(os.environ.get("B3_RAW_DIR", "/mnt/hd4tb/raw/b3"))
+RAW_B3 = Path(os.environ.get("B3_RAW_DIR", "dados-reais-indisponiveis"))
 FILENAME = re.compile(
     r"^(?P<pasta>[a-z0-9]+(?:-[a-z0-9]+)*)_(?P<token>\d{4}-\d{2}(?:-\d{2})?)"
     r"(?:_(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*))?(?:@\d{8}(?:T\d{6})?)?\.[a-z0-9]+$"
@@ -200,7 +200,9 @@ def _nomes_reais() -> dict[str, list[str]]:
     return {pasta: sorted(nomes) for pasta, nomes in sorted(por_pasta.items())}
 
 
-@pytest.mark.skipif(not RAW_B3.is_dir(), reason="bruto real do b3 indisponível")
+@pytest.mark.skipif(
+    not RAW_B3.is_dir(), reason="defina B3_RAW_DIR com a pasta b3 do bruto real"
+)
 def test_nomes_reais_do_bruto(capsys: pytest.CaptureFixture[str]) -> None:
     """Todas as pastas do bruto real: nenhum nome fora do padrão, nenhum par colidindo,
     todo nome novo na gramática do identificador e com o prefixo igual à pasta."""
