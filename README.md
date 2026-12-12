@@ -9,10 +9,10 @@
 O `b3-fetcher` coleta três conjuntos de dados da B3 e os converte para o lake Hive em Parquet:
 
 - **`cotacaohistorica` (COTAHIST):** série histórica de cotações dos títulos negociados na bolsa desde 1986, sem ajuste de proventos, publicada em arquivos ZIP anuais (`COTAHIST_A<ano>.zip`) com um TXT de largura fixa (245 bytes por linha, registros `00`/`01`/`99`).
-- **`derivativos_agro`:** posições em aberto de derivativos do segmento `AGRIBUSINESS` (`DerivativesOpenPosition`, CSV diário em duas etapas via token).
-- **`indices_carteiras`:** composição teórica e pesos vigentes dos índices IBOV, IBRX100, SMLL, IDIV, IFIX e IFIL (`GetPortfolioDay`, JSON).
+- **`derivativos-agro`:** posições em aberto de derivativos do segmento `AGRIBUSINESS` (`DerivativesOpenPosition`, CSV diário em duas etapas via token).
+- **`indices-carteiras`:** composição teórica e pesos vigentes dos índices IBOV, IBRX100, SMLL, IDIV, IFIX e IFIL (`GetPortfolioDay`, JSON).
 
-**Renomeação do bruto.** O pacote declara a regra de renomeação para a convenção do identificador (ponto de entrada `quantilica.renomeacoes`, `b3_fetcher.renomeacoes:renomear`), usada pelo aplicador de renomeação do bruto: `derivativos_agro` e `indices_carteiras` viram `derivativos-agro` e `indices-carteiras`, e os arquivos passam a `<pasta>_<AAAA-MM-DD>[_<índice>][@<carimbo>].<ext>`. As pastas legadas `cotacaohistorica-diario` e `cotacaohistorica-mensal` (coleta antiga de 2014 a abril de 2023) mantêm o nome e trocam o prefixo do arquivo pela pasta e o token por `AAAA-MM-DD` e `AAAA-MM`. O COTAHIST anual (`cotacaohistorica/`) não muda.
+**Renomeação do bruto.** O pacote declara a regra de renomeação para a convenção do identificador (ponto de entrada `quantilica.renomeacoes`, `b3_fetcher.renomeacoes:renomear`), usada pelo aplicador de renomeação do bruto: `derivativos_agro` e `indices_carteiras` viram `derivativos-agro` e `indices-carteiras`, e os arquivos passam a `<pasta>_<AAAA-MM-DD>[_<índice>][@<carimbo>].<ext>`. As pastas legadas `cotacaohistorica-diario` e `cotacaohistorica-mensal` (coleta antiga de 2014 a abril de 2023) mantêm o nome e trocam o prefixo do arquivo pela pasta e o token por `AAAA-MM-DD` e `AAAA-MM`. O COTAHIST anual (`cotacaohistorica/`) não muda. A coleta grava os nomes novos, e o conversor do lake os lê (e, até o bruto ser renomeado, ainda lê os antigos). A sigla do índice vai em minúsculas no nome do arquivo e em maiúsculas na partição `indice=` do lake.
 
 Esta biblioteca faz parte do ecossistema Quantilica. O escopo é **download + leitura + conversão para o lake + manifest**: a carga em banco de dados pertence à camada de aplicação/loader, não ao fetcher.
 
