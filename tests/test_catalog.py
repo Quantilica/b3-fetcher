@@ -18,7 +18,7 @@ def test_groups_expose_single_dataset():
 
 
 def test_all_groups_have_no_btc_without_source():
-    assert list(ALL_GROUPS) == [DATASET_ID, "derivativos_agro", "indices_carteiras"]
+    assert list(ALL_GROUPS) == [DATASET_ID, "derivativos-agro", "indices-carteiras"]
     with pytest.raises(ValueError, match="Grupo desconhecido"):
         list_datasets("btc_posicoes_abertas")
 
@@ -33,7 +33,7 @@ def test_derivativos_agro_entries_use_requestname_for_business_days():
         "2026-11-03",
     ]
     first = entries[0]
-    assert first["id"] == "derivativos_agro-2026-10-28"
+    assert first["id"] == "derivativos-agro_2026-10-28"
     assert first["protocol"] == "requestname"
     assert first["url"] == (
         "https://arquivos.b3.com.br/api/download/requestname"
@@ -43,11 +43,11 @@ def test_derivativos_agro_entries_use_requestname_for_business_days():
 
 def test_derivativos_agro_lookback_from_env(monkeypatch):
     monkeypatch.setenv("B3_LOOKBACK_DAYS", "2")
-    assert len(list_datasets("derivativos_agro", today=dt.date(2026, 11, 3))) == 2
+    assert len(list_datasets("derivativos-agro", today=dt.date(2026, 11, 3))) == 2
 
 
 def test_indices_carteiras_entries_cover_six_indices():
-    entries = list_datasets("indices_carteiras", today=dt.date(2026, 11, 3))
+    entries = list_datasets("indices-carteiras", today=dt.date(2026, 11, 3))
     assert [e["indice"] for e in entries] == [
         "IBOV",
         "IBRX100",

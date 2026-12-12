@@ -5,8 +5,8 @@ O `b3-fetcher` coleta três conjuntos de dados públicos da B3 e os converte par
 | Dataset | O que é | Origem | Período | Página |
 |---|---|---|---|---|
 | `cotacaohistorica` | Cotações diárias de todos os papéis-mercado negociados na bolsa (preços, quantidade, volume), sem ajuste de proventos | Arquivos anuais `COTAHIST_A<ano>.zip` da série histórica da B3 | 1986 em diante | [cotacaohistorica](datasets/cotacaohistorica.md) |
-| `derivativos_agro` | Contratos em aberto de derivativos do segmento `AGRIBUSINESS` (boi gordo, milho, café, soja e outros), por contrato e dia | Arquivo diário `DerivativesOpenPosition` do serviço de arquivos da B3 | dias recentes coletados (veja a página) | [derivativos_agro](datasets/derivativos_agro.md) |
-| `indices_carteiras` | Composição teórica vigente dos índices IBOV, IBRX100, SMLL, IDIV, IFIX e IFIL: ativo, participação e quantidade teórica | Serviço de composição de índices do site da B3 | carteira vigente em cada coleta | [indices_carteiras](datasets/indices_carteiras.md) |
+| `derivativos-agro` | Contratos em aberto de derivativos do segmento `AGRIBUSINESS` (boi gordo, milho, café, soja e outros), por contrato e dia | Arquivo diário `DerivativesOpenPosition` do serviço de arquivos da B3 | dias recentes coletados (veja a página) | [derivativos-agro](datasets/derivativos-agro.md) |
+| `indices-carteiras` | Composição teórica vigente dos índices IBOV, IBRX100, SMLL, IDIV, IFIX e IFIL: ativo, participação e quantidade teórica | Serviço de composição de índices do site da B3 | carteira vigente em cada coleta | [indices-carteiras](datasets/indices-carteiras.md) |
 
 ## Como a B3 publica
 
@@ -18,7 +18,7 @@ Termos de uso: a página da série histórica informa que os dados são de propr
 
 ## Como os conjuntos se relacionam
 
-- `ticker` (`derivativos_agro`, `indices_carteiras`) e `simbolo` (`cotacaohistorica`) são o código de negociação do papel. O ISIN aparece em `codigo_isin` (derivativos) e em `codisi` (cotações, ISIN a partir de maio de 1995, segundo o layout).
+- `ticker` (`derivativos-agro`, `indices-carteiras`) e `simbolo` (`cotacaohistorica`) são o código de negociação do papel. O ISIN aparece em `codigo_isin` (derivativos) e em `codisi` (cotações, ISIN a partir de maio de 1995, segundo o layout).
 - As ações que compõem um índice podem ser ligadas às cotações pelo ticker e pela data.
 
 ## Quebras que valem para mais de um conjunto

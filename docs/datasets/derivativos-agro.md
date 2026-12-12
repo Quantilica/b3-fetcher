@@ -1,6 +1,6 @@
 ---
 dataset:
-  id: derivativos_agro
+  id: derivativos-agro
   fonte: b3
   titulo: Posições em aberto em derivativos agropecuários
   resumo: Contratos em aberto, por dia, dos derivativos listados do segmento AGRIBUSINESS da B3 (boi gordo, milho, café, soja e outros), com a variação diária.
@@ -42,7 +42,7 @@ O arquivo `DerivativesOpenPosition` da B3 traz, depois de cada pregão, as posi�
 
 | Campo | Valor |
 |---|---|
-| Dataset | `b3/derivativos_agro` |
+| Dataset | `b3/derivativos-agro` |
 | Órgão | B3 S.A. - Brasil, Bolsa, Balcão |
 | Página oficial | https://b3.com.br/data/files/1E/D1/BA/58/C841B810E9C1AAA8AC094EA8/DerivativesOpenPositionFile%202023.pdf |
 | Licença | Não informado pela fonte. O glossário diz que o arquivo é um dado regulatório divulgado conforme a política de dados regulatórios da B3; veja também os Termos e Condições de Uso (https://www.b3.com.br/pt_br/termos-de-uso-e-protecao-de-dados/termos-de-uso/) |
@@ -65,7 +65,7 @@ O arquivo `DerivativesOpenPosition` da B3 traz, depois de cada pregão, as posi�
 
 - O serviço de arquivos da B3 entrega o arquivo em duas etapas: um pedido com o nome do arquivo (`DerivativesOpenPosition`) e a data devolve um token, e o download usa o token. Datas sem arquivo (fim de semana, feriado, data futura) respondem erro 400, que o fetcher ignora sem erro. O 400 é o mesmo para um nome de arquivo que a B3 mudou; por isso, quando o dataset fica 5 dias úteis seguidos sem arquivo, o `sync` acusa erro, com o dataset e a data de início.
 - Por padrão o fetcher lista os últimos 5 dias úteis; o prazo é ajustável.
-- No bruto, cada dia é `derivativos_agro-<AAAA-MM-DD>.csv`.
+- No bruto, cada dia é `derivativos-agro_<AAAA-MM-DD>@<AAAAMMDD>.csv`, em que o carimbo repete a data do dado. Arquivos coletados antes da convenção do identificador não têm carimbo.
 - Conferido em 2026-11-09 pela listagem do bruto: cinco dias (2026-10-29, 2026-10-30, 2026-11-03, 2026-11-04 e 2026-11-05). Não há histórico anterior a 2026-10-29 no bruto conferido.
 
 ## Conteúdo
@@ -105,12 +105,12 @@ Descrições do glossário oficial da B3 para o arquivo `DerivativesOpenPosition
 
 ## No lake
 
-- Dataset `b3/derivativos_agro`, particionado por `ano`, `mes`, `dia` e `contrato`, um Parquet por contrato e dia.
+- Dataset `b3/derivativos-agro`, particionado por `ano`, `mes`, `dia` e `contrato`, um Parquet por contrato e dia.
 - Só as linhas com `SgmtNm = AGRIBUSINESS` entram; linhas sem ativo-objeto são descartadas.
 - O arquivo é lido todo como texto; só as quantidades viram inteiro e `preco_termo` decimal, com conversão estrita (valor inválido faz o arquivo falhar). Tickers e ISIN nunca viram número.
 - O conversor falha se o arquivo não tiver o cabeçalho esperado (por exemplo, uma página HTML no lugar do CSV).
 - Nomes de coluna renomeados do inglês para português (tabela acima).
-- Esquema de referência (`derivativos_agro.schema.json`): 17 colunas, de uma conversão de duas datas.
+- Esquema de referência (`derivativos-agro.schema.json`): 17 colunas, de uma conversão de duas datas.
 
 ## Cuidados de uso
 
@@ -127,7 +127,7 @@ Contratos em aberto de boi gordo (`BGI`) por vencimento no último dia coletado:
 ```python
 import polars as pl
 
-d = pl.scan_parquet("lake/b3/derivativos_agro/**/*.parquet", hive_partitioning=True)
+d = pl.scan_parquet("lake/b3/derivativos-agro/**/*.parquet", hive_partitioning=True)
 ultimo = d.select(pl.col("data_referencia").max()).collect().item()
 bgi = (
     d.filter((pl.col("data_referencia") == ultimo) & (pl.col("ativo_objeto") == "BGI"))

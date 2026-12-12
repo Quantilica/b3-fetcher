@@ -36,8 +36,14 @@ except ImportError as exc:
     ) from exc
 
 from b3_fetcher import __version__
-from b3_fetcher.constants import DATASET_ID, INDICES
+from b3_fetcher.constants import (
+    DATASET_ID,
+    DERIVATIVOS_AGRO_ID,
+    INDICES,
+    INDICES_CARTEIRAS_ID,
+)
 from b3_fetcher.reader import read_records
+from b3_fetcher.renomeacoes import renomear
 
 logger = logging.getLogger(__name__)
 
@@ -51,30 +57,31 @@ DATASET_SPECS = {
         "partition_keys": ["ano"],
         "partition_types": partition_types_for(["ano"]),
     },
-    "derivativos_agro": {
+    DERIVATIVOS_AGRO_ID: {
         "alias": "derivativos_agro",
         "partition_keys": ["ano", "mes", "dia", "contrato"],
         "partition_types": partition_types_for(["ano", "mes", "dia", "contrato"]),
     },
-    "indices_carteiras": {
+    INDICES_CARTEIRAS_ID: {
         "alias": "indices_carteiras",
         "partition_keys": ["indice", "ano", "mes", "dia"],
         "partition_types": partition_types_for(["indice", "ano", "mes", "dia"]),
     },
 }
 
-DATASET_ALIASES = {
-    "cotahist": DATASET_ID,
-    "derivativos-agro": "derivativos_agro",
-    "indices-carteiras": "indices_carteiras",
-}
+DATASET_ALIASES = {"cotahist": DATASET_ID}
 
 AGRO_SEGMENT = "AGRIBUSINESS"
 
 _ANNUAL = re.compile(r"_A(?P<year>\d{4})", re.IGNORECASE)
 _DAILY = re.compile(r"_D\d{4}(?P<year>\d{4})", re.IGNORECASE)
 _YEAR = re.compile(r"(?:^|[-_@])(?P<year>(?:19|20)\d{2})(?:[-_@.]|$)")
-_INDICE = re.compile(r"indices_carteiras-(?P<indice>[A-Za-z0-9]+)-", re.IGNORECASE)
+#: ``indices-carteiras_2026-11-04_ibrx100@20261104.json``: o índice é o ``slug`` que
+#: vem depois da data; a partição ``indice=`` guarda a sigla do dado (``IBRX100``).
+_INDICE = re.compile(
+    r"indices-carteiras_\d{4}-\d{2}-\d{2}_(?P<indice>[a-z0-9]+)(?=@|\.)",
+    re.IGNORECASE,
+)
 _YMD = re.compile(
     r"(?:^|[-_@])(?P<ano>(?:19|20)\d{2})[-_]?(?P<mes>0[1-9]|1[0-2])[-_]?(?P<dia>0[1-9]|[12]\d|3[01])(?:[-_@.]|$)"
 )
@@ -109,14 +116,85 @@ def year_from_path(path: Path) -> str | None:
 #: que o conversor lê: convertê-los também duplicaria as linhas do ``ano=``.
 SUPERADOS_PELO_ANUAL = ("cotacaohistorica-diario", "cotacaohistorica-mensal")
 
-#: ``cotacaohistorica_20220103`` (diário) ou ``cotacaohistorica_202201`` (mensal).
+#: ``cotacaohistorica-diario_2022-01-03`` (diário) ou
+#: ``cotacaohistorica-mensal_2022-01`` (mensal).
 _PERIODO_ARQUIVO = re.compile(
-    r"_(?P<data>(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:\d{2})?)(?=@|\.)"
+    r"_(?P<data>(?:19|20)\d{2}-(?:0[1-9]|1[0-2])(?:-\d{2})?)(?=@|\.)"
 )
 _CARIMBO = re.compile(r"@(?P<dia>\d{8})")
 #: fim de semana e feriado entre o último pregão e o fim do mês (o anual de 2015
 #: tem carimbo 20151230; o mensal 201512, 20151231)
 _FOLGA_MENSAL = dt.timedelta(days=4)
+
+# --- Nomes anteriores à convenção do identificador --------------------------------
+# REMOVER este bloco inteiro (``_PASTAS_LEGADAS``, ``_INDICE_LEGADO``,
+# ``_PERIODO_LEGADO``, ``superado_por_nome_novo``, os usos deles em
+# ``superado_pelo_anual``, ``resolve_b3_dataset``, ``resolve_b3_partitions``,
+# ``convert`` e ``inventory``) e o teste ``tests/test_lake_nomes_legados.py`` quando o
+# bruto de toda instalação estiver renomeado pela regra de ``renomeacoes``. Até lá o
+# conversor lê o bruto ainda não renomeado, com o dataset e a partição do nome novo
+# (assim a conversão no meio da troca nem quebra nem grava o dataset antigo), e deixa
+# de lado o arquivo antigo cujo equivalente já existe com o nome novo (senão os dois
+# virariam Parquets distintos na mesma partição e duplicariam as linhas).
+
+#: Pasta anterior à convenção -> id do dataset.
+_PASTAS_LEGADAS = {
+    "derivativos_agro": DERIVATIVOS_AGRO_ID,
+    "indices_carteiras": INDICES_CARTEIRAS_ID,
+}
+_PASTAS_NOVAS = frozenset(_PASTAS_LEGADAS.values())
+#: ``indices_carteiras-IBOV-2026-11-04.json``.
+_INDICE_LEGADO = re.compile(
+    r"indices_carteiras-(?P<indice>[A-Za-z0-9]+)-", re.IGNORECASE
+)
+#: ``cotacaohistorica_20220103`` (diário) ou ``cotacaohistorica_202201`` (mensal).
+_PERIODO_LEGADO = re.compile(
+    r"_(?P<data>(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:\d{2})?)(?=@|\.)"
+)
+
+
+def _identidade_diaria(relative: Path) -> tuple[str, str, str] | None:
+    """(pasta, ano, chave) do arquivo diário, já no nome novo; ``None`` se não casa.
+
+    Um arquivo no nome antigo é levado ao nome novo pela regra de renomeação, de modo
+    que o antigo e o novo do mesmo dia e índice têm a mesma identidade.
+    """
+    partes = relative.parts
+    if len(partes) < 3:
+        return None
+    pasta, ano, nome = partes[-3:]
+    if pasta in _PASTAS_NOVAS:
+        return pasta, ano, file_key(nome)
+    if pasta not in _PASTAS_LEGADAS:
+        return None
+    try:
+        novo = renomear("/".join((SOURCE_ID, pasta, ano, nome)))
+    except ValueError:
+        return None
+    if novo is None:
+        return None
+    _, nova_pasta, ano, nome_novo = novo.split("/")
+    return nova_pasta, ano, file_key(nome_novo)
+
+
+def nomes_novos_presentes(arquivos: Iterable[Path]) -> set[tuple[str, str, str]]:
+    """Identidades dos arquivos diários que já têm o nome novo."""
+    presentes: set[tuple[str, str, str]] = set()
+    for path in arquivos:
+        if len(path.parts) >= 3 and path.parts[-3] in _PASTAS_NOVAS:
+            ident = _identidade_diaria(path)
+            if ident is not None:
+                presentes.add(ident)
+    return presentes
+
+
+def superado_por_nome_novo(
+    relative: Path, presentes: set[tuple[str, str, str]]
+) -> bool:
+    """Se o arquivo no nome antigo tem o equivalente no nome novo no bruto."""
+    if len(relative.parts) < 3 or relative.parts[-3] not in _PASTAS_LEGADAS:
+        return False
+    return _identidade_diaria(relative) in presentes
 
 
 def anuais_vigentes(arquivos: Iterable[Path]) -> dict[str, str]:
@@ -156,10 +234,10 @@ def superado_pelo_anual(path: Path, anuais: Mapping[str, str]) -> bool:
     """
     if not any(p.lower() in SUPERADOS_PELO_ANUAL for p in path.parent.parts):
         return False
-    m = _PERIODO_ARQUIVO.search(path.name)
+    m = _PERIODO_ARQUIVO.search(path.name) or _PERIODO_LEGADO.search(path.name)
     if not m:
         return False
-    data = m["data"]
+    data = m["data"].replace("-", "")
     ano = data[:4]
     if len(data) == 6:
         fim = dt.date(int(ano), int(data[4:6]), 1)
@@ -207,8 +285,11 @@ def resolve_b3_dataset(path: Path) -> str:
             cair em ``cotacaohistorica`` por omissão).
     """
     names = {path.name.lower(), *(part.lower() for part in path.parent.parts)}
-    for ds_id in ("derivativos_agro", "indices_carteiras"):
-        if ds_id in names or any(n.startswith(ds_id + "-") for n in names):
+    for ds_id in (DERIVATIVOS_AGRO_ID, INDICES_CARTEIRAS_ID):
+        if ds_id in names or any(n.startswith(ds_id + "_") for n in names):
+            return ds_id
+    for legado, ds_id in _PASTAS_LEGADAS.items():
+        if legado in names or any(n.startswith(legado + "-") for n in names):
             return ds_id
     if DATASET_ID in names or "cotahist" in path.name.lower():
         return DATASET_ID
@@ -218,7 +299,7 @@ def resolve_b3_dataset(path: Path) -> str:
 def resolve_b3_partitions(dataset_id: str, path: Path) -> dict[str, str]:
     """Resolve as partições a partir do nome do arquivo cru.
 
-    O nome carrega a data do dado (``<grupo>[-<indice>]-AAAA-MM-DD.<ext>``).
+    O nome carrega a data do dado (``<grupo>_AAAA-MM-DD[_<indice>][@<carimbo>].<ext>``).
 
     Raises:
         B3PathError: Quando faltam a data ou o índice. Nunca assume 01/01 nem
@@ -239,8 +320,8 @@ def resolve_b3_partitions(dataset_id: str, path: Path) -> dict[str, str]:
     except ValueError as exc:
         raise B3PathError(f"{path.name}: data inválida ({exc})") from exc
 
-    if dataset_id == "indices_carteiras":
-        m_idx = _INDICE.search(path.name)
+    if dataset_id == INDICES_CARTEIRAS_ID:
+        m_idx = _INDICE.search(path.name) or _INDICE_LEGADO.search(path.name)
         if not m_idx or m_idx["indice"].upper() not in INDICES:
             raise B3PathError(f"{path.name}: índice desconhecido ou ausente")
         return {"indice": m_idx["indice"].upper(), **date}
@@ -510,9 +591,14 @@ class LakeConverter:
 
         writers: dict[str, LakeWriter] = {}
 
+        novos = nomes_novos_presentes(p.relative_to(input_dir) for p in files)
+
         for path in files:
-            if superado_pelo_anual(path.relative_to(input_dir), anuais):
+            relative = path.relative_to(input_dir)
+            if superado_pelo_anual(relative, anuais):
                 continue  # contido no COTAHIST anual; ver SUPERADOS_PELO_ANUAL
+            if superado_por_nome_novo(relative, novos):
+                continue  # o mesmo dia já está no bruto com o nome novo
             try:
                 ds_id = resolve_b3_dataset(path.relative_to(input_dir))
             except B3PathError as exc:
@@ -557,7 +643,7 @@ class LakeConverter:
             try:
                 # Em dia no lake: pula antes de ler o bruto (montagem de rede
                 # lenta); a decisao usa so o sidecar e rodapes de Parquet.
-                if ds_id == "derivativos_agro":
+                if ds_id == DERIVATIVOS_AGRO_ID:
                     em_dia = _derivativos_em_dia(writer, path, partitions)
                 else:
                     em_dia = writer.is_current(path, partitions=partitions)
@@ -566,7 +652,7 @@ class LakeConverter:
                     continue
                 if ds_id == DATASET_ID:
                     frames = {None: read_records(path)}
-                elif ds_id == "derivativos_agro":
+                elif ds_id == DERIVATIVOS_AGRO_ID:
                     frames = dict(read_derivativos_agro(path))
                 else:
                     frames = {None: read_indice(path)}
@@ -592,7 +678,7 @@ class LakeConverter:
                         path,
                         partitions=parts,
                         converter=converter_tag,
-                        origin_outputs=saidas if ds_id == "derivativos_agro" else None,
+                        origin_outputs=saidas if ds_id == DERIVATIVOS_AGRO_ID else None,
                     )
                     statuses.append(written.status)
             except Exception as exc:  # noqa: BLE001 - erro contado por arquivo
@@ -623,12 +709,17 @@ class LakeConverter:
         anuais = anuais_vigentes(
             p.relative_to(input_dir) for p in tabulares if p in vigentes
         )
+        novos = nomes_novos_presentes(p.relative_to(input_dir) for p in tabulares)
         for path in todos:
             if not path.is_file() or path.name.endswith((".manifest.json", ".tmp")):
                 continue
             if path.suffix.lower() in _SUFIXOS_TABULARES:
                 relative = path.relative_to(input_dir)
-                if superado_pelo_anual(relative, anuais) or path not in vigentes:
+                if (
+                    superado_pelo_anual(relative, anuais)
+                    or superado_por_nome_novo(relative, novos)
+                    or path not in vigentes
+                ):
                     planned.append(Planned(path, skip_reason="superado"))
                     continue
                 try:

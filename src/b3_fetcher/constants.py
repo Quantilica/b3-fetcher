@@ -12,6 +12,8 @@ COTAHIST_BASE_URL = "https://bvmf.bmfbovespa.com.br/InstDados/SerHist/COTAHIST_"
 MIN_YEAR = 1986
 
 DATASET_ID = "cotacaohistorica"
+DERIVATIVOS_AGRO_ID = "derivativos-agro"
+INDICES_CARTEIRAS_ID = "indices-carteiras"
 SOURCE_ID = "b3"
 PRODUCER = "b3-fetcher"
 
@@ -35,7 +37,7 @@ PORTFOLIO_URL = (
 )
 
 # dataset do Lake -> fileName do ``requestname`` (sondado em 2026-11-03).
-FILE_NAMES = {"derivativos_agro": "DerivativesOpenPosition"}
+FILE_NAMES = {DERIVATIVOS_AGRO_ID: "DerivativesOpenPosition"}
 
 # Sigla do Lake (``indice=``) -> código aceito pelo endpoint da B3. O IBrX 100
 # se chama ``IBXX`` na API (``IBRX100`` devolve 200 com corpo vazio).

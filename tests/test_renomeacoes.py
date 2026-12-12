@@ -64,8 +64,8 @@ def test_cotacaohistorica_diario_ganha_prefixo_da_pasta_e_token_com_hifens() -> 
     )
 
 
-def test_cotacaohistorica_mensal_nao_confirmado_formato_provavel() -> None:
-    """Formato do mensal NÃO confirmado no bruto real (só caso sintético)."""
+def test_cotacaohistorica_mensal_com_prefixo_da_pasta() -> None:
+    """Formato do mensal (``AAAAMM``), conferido nos nomes reais; caso sintético."""
     assert (
         renomear("b3/cotacaohistorica-mensal/2022/cotacaohistorica_202203@20220401.zip")
         == "b3/cotacaohistorica-mensal/2022/cotacaohistorica-mensal_2022-03@20220401.zip"

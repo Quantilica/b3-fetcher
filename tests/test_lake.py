@@ -50,8 +50,8 @@ def test_year_from_path() -> None:
 def test_converter_datasets() -> None:
     assert converter.datasets() == [
         DATASET_ID,
-        "derivativos_agro",
-        "indices_carteiras",
+        "derivativos-agro",
+        "indices-carteiras",
     ]
 
 
@@ -117,16 +117,16 @@ def _stage(tmp_path: Path, group: str, name: str, fixture: str) -> Path:
 def test_indices_carteiras_lake_conversion(tmp_path: Path) -> None:
     raw = _stage(
         tmp_path,
-        "indices_carteiras",
-        "indices_carteiras-IBOV-2026-11-03.json",
+        "indices-carteiras",
+        "indices-carteiras_2026-11-03_ibov.json",
         "indices_carteiras_IBOV_response.json",
     )
     lake_dir = tmp_path / "lake"
-    res = converter.convert(raw, lake_dir, datasets=["indices_carteiras"])
+    res = converter.convert(raw, lake_dir, datasets=["indices-carteiras"])
     assert not res.errors, res.errors
     assert res.converted == 1
 
-    dataset_dir = lake_dir / SOURCE_ID / "indices_carteiras"
+    dataset_dir = lake_dir / SOURCE_ID / "indices-carteiras"
     assert check_dataset(dataset_dir) == []
     assert (dataset_dir / "indice=IBOV" / "ano=2026" / "mes=11" / "dia=03").is_dir()
 
@@ -140,23 +140,23 @@ def test_indices_carteiras_lake_conversion(tmp_path: Path) -> None:
     assert df["data_carteira"][0] == dt.date(2026, 11, 3)
     assert df["redutor"][0] == Decimal("13998953.64015646")
 
-    again = converter.convert(raw, lake_dir, datasets=["indices_carteiras"])
+    again = converter.convert(raw, lake_dir, datasets=["indices-carteiras"])
     assert (again.converted, again.skipped, again.errors) == (0, 1, [])
 
 
 def test_derivativos_agro_lake_conversion(tmp_path: Path) -> None:
     raw = _stage(
         tmp_path,
-        "derivativos_agro",
-        "derivativos_agro-2026-10-29.csv",
+        "derivativos-agro",
+        "derivativos-agro_2026-10-29.csv",
         "derivatives_open_position_20261029.csv",
     )
     lake_dir = tmp_path / "lake"
-    res = converter.convert(raw, lake_dir, datasets=["derivativos_agro"])
+    res = converter.convert(raw, lake_dir, datasets=["derivativos-agro"])
     assert not res.errors, res.errors
     assert res.converted == 1
 
-    dataset_dir = lake_dir / SOURCE_ID / "derivativos_agro"
+    dataset_dir = lake_dir / SOURCE_ID / "derivativos-agro"
     assert check_dataset(dataset_dir) == []
     base = dataset_dir / "ano=2026" / "mes=10" / "dia=29"
     assert sorted(p.name for p in base.iterdir()) == [
@@ -184,19 +184,19 @@ def test_derivativos_agro_lake_conversion(tmp_path: Path) -> None:
         == -18
     )
 
-    again = converter.convert(raw, lake_dir, datasets=["derivativos_agro"])
+    again = converter.convert(raw, lake_dir, datasets=["derivativos-agro"])
     assert (again.converted, again.skipped, again.errors) == (0, 1, [])
 
 
 def test_manifest_sidecars_are_not_converted(tmp_path: Path) -> None:
     raw = _stage(
         tmp_path,
-        "indices_carteiras",
-        "indices_carteiras-IBOV-2026-11-03.json",
+        "indices-carteiras",
+        "indices-carteiras_2026-11-03_ibov.json",
         "indices_carteiras_IBOV_response.json",
     )
     sidecar = next(raw.rglob("*.json")).with_name(
-        "indices_carteiras-IBOV-2026-11-03.json.manifest.json"
+        "indices-carteiras_2026-11-03_ibov.json.manifest.json"
     )
     sidecar.write_text('{"sha256": "x"}', encoding="utf-8")
     res = converter.convert(raw, tmp_path / "lake")
@@ -204,45 +204,45 @@ def test_manifest_sidecars_are_not_converted(tmp_path: Path) -> None:
 
 
 def test_derivativos_agro_rejects_html_payload(tmp_path: Path) -> None:
-    raw = tmp_path / "raw" / "derivativos_agro" / "2026"
+    raw = tmp_path / "raw" / "derivativos-agro" / "2026"
     raw.mkdir(parents=True)
-    (raw / "derivativos_agro-2026-10-29.csv").write_text(
+    (raw / "derivativos-agro_2026-10-29.csv").write_text(
         "<html><body>Manutencao</body></html>", encoding="utf-8"
     )
     res = converter.convert(tmp_path / "raw", tmp_path / "lake")
     assert res.converted == 0
     assert len(res.errors) == 1
-    assert "derivativos_agro-2026-10-29.csv" in res.errors[0]
+    assert "derivativos-agro_2026-10-29.csv" in res.errors[0]
 
 
 def test_partition_without_date_is_counted_error_not_default(tmp_path: Path) -> None:
     """Sem data no nome, nada de cair em 01/01 nem em hoje: erro contado."""
-    raw = tmp_path / "raw" / "derivativos_agro"
+    raw = tmp_path / "raw" / "derivativos-agro"
     raw.mkdir(parents=True)
     shutil.copy(
         FIXTURES / "derivatives_open_position_20261029.csv",
-        raw / "derivativos_agro.csv",
+        raw / "derivativos-agro.csv",
     )
     res = converter.convert(tmp_path / "raw", tmp_path / "lake")
     assert res.converted == 0
     assert len(res.errors) == 1
     assert "sem data" in res.errors[0]
-    assert not (tmp_path / "lake" / SOURCE_ID / "derivativos_agro").exists()
+    assert not (tmp_path / "lake" / SOURCE_ID / "derivativos-agro").exists()
 
 
 def test_resolve_partitions_raises_without_date_or_index() -> None:
     with pytest.raises(B3PathError, match="sem data"):
-        resolve_b3_partitions("derivativos_agro", Path("derivativos_agro.csv"))
+        resolve_b3_partitions("derivativos-agro", Path("derivativos-agro.csv"))
     with pytest.raises(B3PathError, match="data inválida"):
         resolve_b3_partitions(
-            "derivativos_agro", Path("derivativos_agro-2026-02-30.csv")
+            "derivativos-agro", Path("derivativos-agro_2026-02-30.csv")
         )
     with pytest.raises(B3PathError, match="índice"):
         resolve_b3_partitions(
-            "indices_carteiras", Path("indices_carteiras-XXXX-2026-11-03.json")
+            "indices-carteiras", Path("indices-carteiras_2026-11-03_xxxx.json")
         )
     assert resolve_b3_partitions(
-        "indices_carteiras", Path("indices_carteiras-IBRX100-2026-11-03.json")
+        "indices-carteiras", Path("indices-carteiras_2026-11-03_ibrx100.json")
     ) == {"indice": "IBRX100", "ano": "2026", "mes": "11", "dia": "03"}
 
 
@@ -264,13 +264,13 @@ def test_convert_unknown_dataset(tmp_path: Path) -> None:
 def test_inventory_b3(tmp_path: Path) -> None:
     raw_dir = tmp_path / "raw"
     raw_dir.mkdir()
-    (raw_dir / "derivativos_agro-2024-10-29.csv").write_text("a;b\n1;2\n")
+    (raw_dir / "derivativos-agro_2024-10-29.csv").write_text("a;b\n1;2\n")
     (raw_dir / "COTAHIST_A2024.zip").write_text("dummy")
     (raw_dir / "other.pdf").write_text("dummy")
 
     planned = converter.inventory(raw_dir)
     assert len(planned) == 3
     datasets = {p.path.name: (p.dataset, p.skip_reason) for p in planned}
-    assert datasets["derivativos_agro-2024-10-29.csv"] == ("derivativos_agro", None)
+    assert datasets["derivativos-agro_2024-10-29.csv"] == ("derivativos-agro", None)
     assert datasets["COTAHIST_A2024.zip"] == (DATASET_ID, None)
     assert datasets["other.pdf"] == (None, "nao_tabular")
