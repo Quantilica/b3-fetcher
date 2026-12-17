@@ -119,7 +119,7 @@ def _blank_to_null(expr: pl.Expr) -> pl.Expr:
     return pl.when(stripped == "").then(None).otherwise(stripped)
 
 
-def _field_expr(field: dict[str, Any]) -> pl.Expr:
+def _field_expr(field: dict[str, Any], *, source_names: bool = False) -> pl.Expr:
     """Build the Polars expression that extracts and casts one field.
 
     Conversions are strict: a blank field becomes null, and any other value
@@ -129,7 +129,7 @@ def _field_expr(field: dict[str, Any]) -> pl.Expr:
     """
     start = field["start"] - 1
     raw = pl.col("__raw").str.slice(start, field["length"])
-    name = field["normalized"]
+    name = field["raw_name"] if source_names else field["normalized"]
 
     if field["raw_name"] in _DATE_FIELDS:
         return _blank_to_null(raw).str.to_date("%Y%m%d", strict=True).alias(name)
@@ -189,22 +189,28 @@ def _decode_lines(data: bytes) -> list[str]:
     return lines
 
 
-def read_records(filepath: Path) -> pl.DataFrame:
+def read_records(filepath: Path, *, source_names: bool = False) -> pl.DataFrame:
     """Parse the ``01`` (quotation) records of a COTAHIST archive.
 
     Args:
         filepath: Path to a downloaded ``.zip`` or extracted ``.txt``.
+        source_names: Name the columns after the fields of the B3 layout
+            (``DATA``, ``CODNEG``, ``PREABE``...), which is how the lake's column
+            contract matches them, instead of the normalized layout names.
 
     Returns:
         A Polars DataFrame with one row per quotation record, columns named
-        per the normalized layout (``data``, ``simbolo``, ``preco_*``, ...).
+        per the normalized layout (``data``, ``simbolo``, ``preco_*``, ...), or
+        per the layout's own field names with ``source_names``.
     """
     lines = _read_lines(filepath)
     detail = [line for line in lines if line[:2] == RECORD_TYPE_DETAIL]
     if not detail:
         return pl.DataFrame()
     raw = pl.DataFrame({"__raw": detail}, schema={"__raw": pl.Utf8})
-    return raw.select(_field_expr(field) for field in _layout())
+    return raw.select(
+        _field_expr(field, source_names=source_names) for field in _layout()
+    )
 
 
 def read_dimension(name: str) -> pl.DataFrame:

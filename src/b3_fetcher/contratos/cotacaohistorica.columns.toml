@@ -1,0 +1,200 @@
+# Contrato de colunas do dataset b3/cotacaohistorica.
+# Lido por b3_fetcher.lake.contrato(); descreve o registro 01 do COTAHIST (largura fixa,
+# 245 posições) já separado em campos tipados por b3_fetcher.reader.read_records e o
+# Parquet que o conversor grava. O "nome na fonte" é o nome do campo no layout da B3.
+
+[dataset]
+id = "cotacaohistorica"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_tipo_registro"
+nome_na_fonte = ["TIPREG"]
+tipo = "string"
+obrigatoria = true
+descricao = "Tipo de registro do arquivo; fixo 01 no layout (só os registros 01, de cotação, entram no lake), gravado como 1."
+
+[[coluna]]
+nome = "data_pregao"
+nome_na_fonte = ["DATA"]
+tipo = "date"
+formato = "ymd"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Data do pregão (AAAAMMDD na fonte)."
+
+[[coluna]]
+nome = "codigo_bdi"
+nome_na_fonte = ["CODBDI"]
+tipo = "string"
+obrigatoria = true
+descricao = "Código BDI, usado para classificar os papéis no Boletim Diário de Informações, com dois caracteres como a fonte publica (02 é o lote padrão); tabela CODBDI do layout."
+
+[[coluna]]
+nome = "codigo_negociacao"
+nome_na_fonte = ["CODNEG"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código de negociação do papel (ticker, como PETR4), com até 12 caracteres."
+
+[[coluna]]
+nome = "codigo_tipo_mercado"
+nome_na_fonte = ["TPMERC"]
+tipo = "string"
+obrigatoria = true
+descricao = "Código do mercado em que o papel está cadastrado, sem zeros à esquerda: 10 vista, 12 exercício de opções de compra, 13 exercício de opções de venda, 17 leilão, 20 fracionário, 30 termo, 50 futuro com retenção de ganho, 60 futuro com movimentação contínua, 70 opções de compra, 80 opções de venda (tabela TPMERC do layout; os dados trazem também 21, que a tabela não define)."
+
+[[coluna]]
+nome = "nome_resumido_empresa"
+nome_na_fonte = ["NOMRES"]
+tipo = "string"
+descricao = "Nome resumido da empresa emissora do papel, truncado pela fonte em 12 caracteres, com espaços repetidos reduzidos a um."
+
+[[coluna]]
+nome = "codigo_especificacao"
+nome_na_fonte = ["ESPECI"]
+tipo = "string"
+obrigatoria = true
+descricao = "Especificação do papel (ON, PN, UNT, CI, BDR...), com o nível de governança quando há (ON NM, PN N1); tabela ESPECI do layout, que cobre só parte dos valores."
+
+[[coluna]]
+nome = "prazo_dias_termo"
+nome_na_fonte = ["PRAZOT"]
+tipo = "int32"
+unidade = "dias"
+descricao = "Prazo em dias do mercado a termo (a fonte publica três caracteres, como 030). Nulo quando o campo vem em branco, que é o caso fora do termo e das opções; 0 é um prazo informado como zero."
+
+[[coluna]]
+nome = "simbolo_moeda"
+nome_na_fonte = ["MODREF"]
+tipo = "string"
+obrigatoria = true
+descricao = "Símbolo da moeda de referência usada na data do pregão (CZ$, CR$, NCZ$ nas épocas antigas e R$ hoje)."
+
+[[coluna]]
+nome = "valor_abertura"
+nome_na_fonte = ["PREABE"]
+tipo = "decimal(18,2)"
+separador_decimal = "."
+unidade = "moeda de simbolo_moeda, por unidade de cotação"
+descricao = "Preço de abertura do papel-mercado no pregão. A fonte grava duas casas decimais implícitas, na moeda da época e por unidade de cotação (veja fator_cotacao)."
+
+[[coluna]]
+nome = "valor_maximo"
+nome_na_fonte = ["PREMAX"]
+tipo = "decimal(18,2)"
+separador_decimal = "."
+unidade = "moeda de simbolo_moeda, por unidade de cotação"
+descricao = "Preço máximo do papel-mercado no pregão, na moeda da época e por unidade de cotação."
+
+[[coluna]]
+nome = "valor_minimo"
+nome_na_fonte = ["PREMIN"]
+tipo = "decimal(18,2)"
+separador_decimal = "."
+unidade = "moeda de simbolo_moeda, por unidade de cotação"
+descricao = "Preço mínimo do papel-mercado no pregão, na moeda da época e por unidade de cotação."
+
+[[coluna]]
+nome = "valor_medio"
+nome_na_fonte = ["PREMED"]
+tipo = "decimal(18,2)"
+separador_decimal = "."
+unidade = "moeda de simbolo_moeda, por unidade de cotação"
+descricao = "Preço médio do papel-mercado no pregão, na moeda da época e por unidade de cotação."
+
+[[coluna]]
+nome = "valor_ultimo_negocio"
+nome_na_fonte = ["PREULT"]
+tipo = "decimal(18,2)"
+separador_decimal = "."
+unidade = "moeda de simbolo_moeda, por unidade de cotação"
+descricao = "Preço do último negócio do papel-mercado no pregão (o fechamento), na moeda da época e por unidade de cotação."
+
+[[coluna]]
+nome = "valor_melhor_oferta_compra"
+nome_na_fonte = ["PREOFC"]
+tipo = "decimal(18,2)"
+separador_decimal = "."
+unidade = "moeda de simbolo_moeda, por unidade de cotação"
+descricao = "Preço da melhor oferta de compra do papel-mercado; 0,00 quando não há oferta."
+
+[[coluna]]
+nome = "valor_melhor_oferta_venda"
+nome_na_fonte = ["PREOFV"]
+tipo = "decimal(18,2)"
+separador_decimal = "."
+unidade = "moeda de simbolo_moeda, por unidade de cotação"
+descricao = "Preço da melhor oferta de venda do papel-mercado; 0,00 quando não há oferta."
+
+[[coluna]]
+nome = "quantidade_negocios"
+nome_na_fonte = ["TOTNEG"]
+tipo = "int32"
+unidade = "negócios"
+descricao = "Número de negócios efetuados com o papel-mercado no pregão."
+
+[[coluna]]
+nome = "quantidade_titulos_negociados"
+nome_na_fonte = ["QUATOT"]
+tipo = "int64"
+unidade = "títulos"
+descricao = "Quantidade total de títulos negociados neste papel-mercado no pregão."
+
+[[coluna]]
+nome = "valor_total_negociado"
+nome_na_fonte = ["VOLTOT"]
+tipo = "decimal(18,2)"
+separador_decimal = "."
+unidade = "moeda de simbolo_moeda"
+descricao = "Volume financeiro total dos títulos negociados neste papel-mercado no pregão, na moeda da época."
+
+[[coluna]]
+nome = "valor_exercicio"
+nome_na_fonte = ["PREEXE"]
+tipo = "decimal(18,2)"
+separador_decimal = "."
+unidade = "moeda de simbolo_moeda"
+descricao = "Preço de exercício para o mercado de opções ou valor do contrato para o mercado de termo secundário."
+
+[[coluna]]
+nome = "codigo_indice_correcao"
+nome_na_fonte = ["INDOPC"]
+tipo = "string"
+descricao = "Código do indicador de correção dos preços de exercício ou dos valores de contrato (opções e termo secundário), sem zeros à esquerda: 1 US$, 2 TJLP, 8 IGP-M, 9 URV (tabela INDOPC do layout); 0 quando não há correção, valor que a tabela não define."
+
+[[coluna]]
+nome = "data_vencimento"
+nome_na_fonte = ["DATVEN"]
+tipo = "date"
+formato = "ymd"
+descricao = "Data de vencimento para os mercados de opções ou termo secundário (AAAAMMDD na fonte). As linhas sem vencimento trazem 9999-12-31, que a fonte não define."
+
+[[coluna]]
+nome = "fator_cotacao"
+nome_na_fonte = ["FATCOT"]
+tipo = "int32"
+descricao = "Fator de cotação do papel: 1 é cotação unitária e 1000 é cotação por lote de mil ações; os dados trazem também 10, 100, 10000 e 1000000 e, raras vezes, 0, que o layout não descreve."
+
+[[coluna]]
+nome = "valor_exercicio_pontos"
+nome_na_fonte = ["PTOEXE"]
+tipo = "decimal(18,6)"
+separador_decimal = "."
+unidade = "pontos"
+descricao = "Preço de exercício em pontos para opções referenciadas em dólar, ou valor do contrato em pontos para o termo secundário (1 ponto equivale a 1/100 US$); seis casas decimais implícitas na fonte."
+
+[[coluna]]
+nome = "codigo_isin"
+nome_na_fonte = ["CODISI"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código do papel no sistema ISIN (12 caracteres) a partir de 15/05/1995; antes, código interno do papel."
+
+[[coluna]]
+nome = "numero_distribuicao"
+nome_na_fonte = ["DISMES"]
+tipo = "int32"
+descricao = "Número de distribuição do papel: sequência do papel correspondente ao estado de direito vigente."

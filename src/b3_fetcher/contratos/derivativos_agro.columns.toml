@@ -1,0 +1,125 @@
+# Contrato de colunas do dataset b3/derivativos_agro.
+# Lido por b3_fetcher.lake.contrato(); descreve o arquivo DerivativesOpenPosition da B3
+# (CSV com ponto e vírgula, datas AAAA-MM-DD, vírgula decimal) já filtrado no segmento
+# AGRIBUSINESS e o Parquet que o conversor grava. O ativo-objeto também é a partição
+# `contrato` (a coluna fica no Parquet porque a partição tem outro nome).
+
+[dataset]
+id = "derivativos_agro"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "data_posicao"
+nome_na_fonte = ["RptDt"]
+tipo = "date"
+formato = "ymd"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Data da posição em aberto, isto é, a data de referência do arquivo (AAAA-MM-DD na fonte)."
+
+[[coluna]]
+nome = "codigo_negociacao"
+nome_na_fonte = ["TckrSymb"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código que identifica o instrumento negociado ou registrado em bolsa (ticker), como BGIF27."
+
+[[coluna]]
+nome = "codigo_isin"
+nome_na_fonte = ["ISIN"]
+tipo = "string"
+descricao = "International Securities Identification Number do instrumento, com 12 caracteres."
+
+[[coluna]]
+nome = "codigo_ativo_objeto"
+nome_na_fonte = ["Asst"]
+tipo = "string"
+obrigatoria = true
+descricao = "Código da mercadoria (ativo-objeto) associada ao instrumento, como BGI, CCM, ICF, SJC ou ETH; é o mesmo valor da partição contrato."
+
+[[coluna]]
+nome = "codigo_vencimento"
+nome_na_fonte = ["XprtnCd"]
+tipo = "string"
+descricao = "Código de expiração do contrato, no formato MYY (mês e dois dígitos do ano, como F27) ou MYOA (mês, ano, código da opção e sequência alfanumérica)."
+
+[[coluna]]
+nome = "nome_segmento"
+nome_na_fonte = ["SgmtNm"]
+tipo = "string"
+obrigatoria = true
+descricao = "Nome do segmento do instrumento; o conversor mantém só AGRIBUSINESS."
+
+[[coluna]]
+nome = "quantidade_contratos_em_aberto"
+nome_na_fonte = ["OpnIntrst"]
+tipo = "int32"
+unidade = "contratos"
+descricao = "Quantidade de contratos em aberto no fim do pregão."
+
+[[coluna]]
+nome = "quantidade_variacao_contratos_em_aberto"
+nome_na_fonte = ["VartnOpnIntrst"]
+tipo = "int32"
+unidade = "contratos"
+descricao = "Variação da quantidade de contratos em aberto de um dia para o outro; pode ser negativa."
+
+[[coluna]]
+nome = "codigo_distribuicao"
+nome_na_fonte = ["DstrbtnId"]
+tipo = "string"
+descricao = "Código de distribuição do papel; a fonte diz que não há distribuição de derivativos, e a coluna é sempre nula neste dataset."
+
+[[coluna]]
+nome = "quantidade_coberta"
+nome_na_fonte = ["CvrdQty"]
+tipo = "int64"
+descricao = "Quantidade coberta (empréstimo e opções sobre ações); sempre nula neste dataset."
+
+[[coluna]]
+nome = "quantidade_posicoes_bloqueadas"
+nome_na_fonte = ["TtlBlckdPos"]
+tipo = "int64"
+descricao = "Total de posições travadas (opções sobre ações); sempre nulo neste dataset."
+
+[[coluna]]
+nome = "quantidade_descoberta"
+nome_na_fonte = ["UcvrdQty"]
+tipo = "int64"
+descricao = "Quantidade descoberta (opções sobre ações); sempre nula neste dataset."
+
+[[coluna]]
+nome = "quantidade_total_posicoes"
+nome_na_fonte = ["TtlPos"]
+tipo = "int64"
+descricao = "Total de posições (opções sobre ações); sempre nulo neste dataset."
+
+[[coluna]]
+nome = "quantidade_tomadores"
+nome_na_fonte = ["BrrwrQty"]
+tipo = "int64"
+unidade = "clientes"
+descricao = "Quantidade de clientes tomadores (empréstimo de ações); sempre nula neste dataset."
+
+[[coluna]]
+nome = "quantidade_doadores"
+nome_na_fonte = ["LndrQty"]
+tipo = "int64"
+unidade = "clientes"
+descricao = "Quantidade de clientes doadores (empréstimo de ações); sempre nula neste dataset."
+
+[[coluna]]
+nome = "quantidade_atual"
+nome_na_fonte = ["CurQty"]
+tipo = "int64"
+unidade = "ações"
+descricao = "Quantidade de ações vinculadas a contratos em aberto (termo de ações); sempre nula neste dataset."
+
+[[coluna]]
+nome = "valor_termo"
+nome_na_fonte = ["FwdPric"]
+tipo = "decimal(18,2)"
+separador_decimal = ","
+descricao = "Preço médio das posições em aberto (termo de ações), com duas casas decimais; moeda não informada pela fonte e sempre nulo neste dataset."

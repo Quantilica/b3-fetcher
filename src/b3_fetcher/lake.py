@@ -4,6 +4,15 @@ Each raw annual ZIP/TXT lands in
 ``<lake>/b3/cotacaohistorica/ano=<ano>/<file_key>.parquet``.
 Quotation records (01) are parsed, typed with exact decimals, dates and integers,
 and stored in Parquet format.
+
+The Parquet is typed (``quantilica.schema_version`` 2). Each dataset has a column
+contract, packaged as ``contratos/<dataset_id>.columns.toml`` and read by
+:func:`contrato`: it names the lake columns, matches them to the names of the source
+(the COTAHIST layout fields, the CSV header, the JSON keys) and says how each one is
+typed. A column of the source that the contract does not declare is an error; so is a
+value that does not parse, beyond the contract's tolerance (the COTAHIST fixed-width
+fields are also parsed strictly by :mod:`b3_fetcher.reader`, where any failure stops
+the conversion of the file).
 """
 
 from __future__ import annotations
@@ -15,6 +24,8 @@ import logging
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from functools import cache
+from importlib import resources
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +33,9 @@ try:
     import polars as pl
     from quantilica.analytics.lake import LakeWriter, output_id
     from quantilica.analytics.reader import read_csv_resilient
+    from quantilica.analytics.schema import DataContract
     from quantilica.core.lake import (
+        SCHEMA_VERSION,
         DatasetDescriptor,
         file_key,
         partition_types_for,
@@ -42,6 +55,9 @@ from b3_fetcher.reader import read_records
 logger = logging.getLogger(__name__)
 
 SOURCE_ID = "b3"
+CONTRACTS_PACKAGE = "b3_fetcher"
+CONTRACTS_DIR = "contratos"
+CONTRACT_SUFFIX = ".columns.toml"
 PARTITION_KEYS = ["ano"]
 PARTITION_TYPES = partition_types_for(PARTITION_KEYS)
 
@@ -62,6 +78,30 @@ DATASET_SPECS = {
         "partition_types": partition_types_for(["indice", "ano", "mes", "dia"]),
     },
 }
+
+
+@cache
+def contrato(dataset_id: str) -> DataContract:
+    """Return the packaged column contract of ``dataset_id`` (cached).
+
+    The contract is ``contratos/<dataset_id>.columns.toml`` inside the package,
+    read through :mod:`importlib.resources` so it also works from a wheel.
+
+    Raises:
+        FileNotFoundError: The dataset has no packaged contract.
+        ContratoInvalido: The contract breaks the rules of a typed contract.
+    """
+    resource = (
+        resources.files(CONTRACTS_PACKAGE)
+        / CONTRACTS_DIR
+        / f"{dataset_id}{CONTRACT_SUFFIX}"
+    )
+    if not resource.is_file():
+        raise FileNotFoundError(
+            f"sem contrato de colunas empacotado para {dataset_id!r}"
+        )
+    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
+
 
 DATASET_ALIASES = {
     "cotahist": DATASET_ID,
@@ -247,54 +287,16 @@ def resolve_b3_partitions(dataset_id: str, path: Path) -> dict[str, str]:
     return date  # contrato é definido por linha, na conversão
 
 
-_DERIVATIVOS_RENAME = {
-    "RptDt": "data_referencia",
-    "TckrSymb": "ticker",
-    "ISIN": "codigo_isin",
-    "Asst": "ativo_objeto",
-    "XprtnCd": "codigo_vencimento",
-    "SgmtNm": "segmento",
-    "OpnIntrst": "contratos_em_aberto",
-    "VartnOpnIntrst": "variacao_contratos_em_aberto",
-    "DstrbtnId": "id_distribuicao",
-    "CvrdQty": "qtd_coberta",
-    "TtlBlckdPos": "total_posicoes_bloqueadas",
-    "UcvrdQty": "qtd_descoberta",
-    "TtlPos": "total_posicoes",
-    "BrrwrQty": "qtd_tomador",
-    "LndrQty": "qtd_doador",
-    "CurQty": "qtd_atual",
-    "FwdPric": "preco_termo",
-}
-_DERIVATIVOS_INT = (
-    "contratos_em_aberto",
-    "variacao_contratos_em_aberto",
-    "qtd_coberta",
-    "total_posicoes_bloqueadas",
-    "qtd_descoberta",
-    "total_posicoes",
-    "qtd_tomador",
-    "qtd_doador",
-    "qtd_atual",
-)
-_PRICE = pl.Decimal(precision=28, scale=8)
-
-
-def _br_decimal(column: str, dtype: Any = _PRICE) -> pl.Expr:
-    """Texto com vírgula decimal (``1.234,56``) para decimal; vazio vira nulo."""
-    return (
-        pl.col(column)
-        .str.replace_all(".", "", literal=True)
-        .str.replace(",", ".", literal=True)
-        .cast(dtype, strict=True)
-    )
+_DERIVATIVOS_OBRIGATORIAS = ("RptDt", "TckrSymb", "Asst", "SgmtNm")
 
 
 def read_derivativos_agro(path: Path) -> dict[str, pl.DataFrame]:
     """Lê o ``DerivativesOpenPosition`` e devolve o segmento agro por contrato.
 
-    Tudo é lido como texto (``infer_schema=False``): ticker e ISIN nunca viram
-    número. Só as colunas de quantidade são convertidas, com ``strict=True``.
+    Tudo é lido como texto (``infer_schema=False``) e com os nomes do cabeçalho da
+    fonte (``RptDt``, ``TckrSymb``...): ticker e ISIN nunca viram número, e a data, os
+    inteiros e o decimal com vírgula são convertidos pelo contrato de colunas na
+    gravação.
 
     Returns:
         ``{ativo_objeto: DataFrame}`` (``BGI``, ``CCM``, ``ICF``, ``SJC``, ``ETH``…)
@@ -312,35 +314,43 @@ def read_derivativos_agro(path: Path) -> dict[str, pl.DataFrame]:
     # ``read_csv_resilient`` devolve DataFrame ou LazyFrame; aqui a leitura é
     # sempre eager (``lazy`` fica no padrão ``False``).
     assert isinstance(df, pl.DataFrame)
-    missing = {"RptDt", "TckrSymb", "Asst", "SgmtNm"} - set(df.columns)
+    missing = set(_DERIVATIVOS_OBRIGATORIAS) - set(df.columns)
     if missing:
         raise ValueError(f"cabeçalho inesperado, faltam {sorted(missing)}")
-    df = df.rename({k: v for k, v in _DERIVATIVOS_RENAME.items() if k in df.columns})
-    df = df.filter(pl.col("segmento") == AGRO_SEGMENT)
-    exprs: list[pl.Expr] = [
-        pl.col("data_referencia").str.to_date("%Y-%m-%d", strict=True)
-    ]
-    exprs += [
-        pl.col(c).cast(pl.Int64, strict=True) for c in _DERIVATIVOS_INT if c in df
-    ]
-    if "preco_termo" in df.columns:
-        exprs.append(_br_decimal("preco_termo"))
-    df = df.with_columns(exprs)
+    df = df.filter(pl.col("SgmtNm") == AGRO_SEGMENT)
     return {
-        contrato: part.drop_nulls("ativo_objeto")
+        contrato: part.drop_nulls("Asst")
         for (contrato,), part in df.partition_by(
-            "ativo_objeto", as_dict=True, include_key=True
+            "Asst", as_dict=True, include_key=True
         ).items()
         if contrato
     }
 
 
+def _data_da_carteira(texto: str) -> dt.date:
+    """Data do cabeçalho do JSON (``dd/mm/aa`` ou ``dd/mm/aaaa``)."""
+    return dt.datetime.strptime(
+        texto, "%d/%m/%y" if len(texto) == 8 else "%d/%m/%Y"
+    ).date()
+
+
+def _sem_milhar(texto: str | None) -> str | None:
+    """Inteiro com ponto de milhar (``93.828.197.827``) sem os pontos."""
+    return None if texto is None else texto.replace(".", "")
+
+
 def read_indice(path: Path) -> pl.DataFrame:
     """Lê a carteira de um índice (JSON do ``GetPortfolioDay``).
 
+    As colunas levam as chaves da resposta (``segment``, ``cod``, ``asset``,
+    ``type``, ``part``, ``partAcum``, ``theoricalQty``) e, para o cabeçalho
+    repetido em cada linha, ``header.date`` (já data), ``header.reductor`` e
+    ``header.theoricalQty``; os números ficam como texto (os decimais em formato
+    brasileiro, as quantidades sem o ponto de milhar) e o contrato de colunas os
+    converte na gravação.
+
     Resposta sem carteira (``header`` e ``results`` nulos: a B3 não tem carteira
-    para a data) devolve o quadro vazio, com o mesmo esquema da carteira e a
-    ``data_carteira``, o ``redutor`` e a ``qtd_teorica_total`` nulos.
+    para a data) devolve o quadro vazio, com o mesmo esquema da carteira.
 
     Raises:
         ValueError: Se o JSON tiver só um de ``header``/``results``, ou nenhum dos
@@ -353,12 +363,6 @@ def read_indice(path: Path) -> pl.DataFrame:
         header, results = {}, []
     elif not header or not results:
         raise ValueError("JSON sem header/results")
-    if vazia:
-        data_carteira = None
-    else:
-        data_carteira = dt.datetime.strptime(
-            header["date"], "%d/%m/%y" if len(header["date"]) == 8 else "%d/%m/%Y"
-        ).date()
     df = pl.DataFrame(
         results,
         schema={
@@ -370,65 +374,33 @@ def read_indice(path: Path) -> pl.DataFrame:
             "partAcum": pl.String,
             "theoricalQty": pl.String,
         },
-    ).rename(
-        {
-            "segment": "segmento",
-            "cod": "ticker",
-            "asset": "nome",
-            "type": "especie",
-            "part": "participacao_pct",
-            "partAcum": "participacao_acumulada_pct",
-            "theoricalQty": "qtd_teorica",
-        }
     )
-    pct = pl.Decimal(precision=12, scale=6)
+    data_carteira = _data_da_carteira(header["date"]) if not vazia else None
     return df.with_columns(
-        _br_decimal("participacao_pct", pct),
-        _br_decimal("participacao_acumulada_pct", pct),
-        pl.col("qtd_teorica")
-        .str.replace_all(".", "", literal=True)
-        .cast(pl.Int64, strict=True),
-        pl.lit(data_carteira, dtype=pl.Date).alias("data_carteira"),
-        pl.lit(header.get("reductor"), dtype=pl.String)
-        .str.replace_all(".", "", literal=True)
-        .str.replace(",", ".", literal=True)
-        .cast(pl.Decimal(precision=28, scale=8), strict=True)
-        .alias("redutor"),
-        pl.lit(header.get("theoricalQty"), dtype=pl.String)
-        .str.replace_all(".", "", literal=True)
-        .cast(pl.Int64, strict=True)
-        .alias("qtd_teorica_total"),
+        # Quantidades são inteiros com ponto de milhar (``4.043.349.180``): o ponto
+        # sai aqui, porque um valor como ``1.234`` seria ambíguo para o contrato.
+        pl.col("theoricalQty").str.replace_all(".", "", literal=True),
+        pl.lit(data_carteira, dtype=pl.Date).alias("header.date"),
+        pl.lit(header.get("reductor"), dtype=pl.String).alias("header.reductor"),
+        pl.lit(_sem_milhar(header.get("theoricalQty")), dtype=pl.String).alias(
+            "header.theoricalQty"
+        ),
     )
 
 
-_CODE_SUBSTRINGS = ("isin", "ticker", "simbolo", "cnpj", "codigo_cvm", "cd_cvm")
-_CODE_EXACT = frozenset({"contrato", "indice", "codigo_vencimento"})
+def _one_line(exc: BaseException, limit: int = 600) -> str:
+    """The error message on one line, so a cast failure keeps its column and examples.
 
-
-def _is_code_column(name: str) -> bool:
-    """Coluna de código (ISIN, ticker, CNPJ...), por nome; ``contratos_em_aberto``
-    é quantidade e não casa."""
-    norm = name.lower().replace("-", "_")
-    return norm in _CODE_EXACT or any(k in norm for k in _CODE_SUBSTRINGS)
-
-
-def _cast_b3_codes(df: pl.DataFrame) -> pl.DataFrame:
-    """Garante que códigos B3 (ISIN, ticker, CNPJ, código CVM) sejam pl.String."""
-    exprs = [
-        pl.col(col).cast(pl.String)
-        for col in df.columns
-        if _is_code_column(col) and df.schema[col] != pl.String
-    ]
-    return df.with_columns(exprs) if exprs else df
-
-
-def _without_partitions(df: pl.DataFrame, partitions: dict[str, Any]) -> pl.DataFrame:
-    keys = {k.lower() for k in partitions}
-    return df.drop([c for c in df.columns if c.lower() in keys])
+    The writer's message for a failed cast lists the columns on the lines after the
+    first; keeping only the first would hide which column broke.
+    """
+    parts = [line.strip() for line in str(exc).splitlines() if line.strip()]
+    text = " ".join(parts) if parts else repr(exc)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 def _derivativos_em_dia(
-    writer: LakeWriter, path: Path, partitions: dict[str, str]
+    writer: LakeWriter, path: Path, partitions: dict[str, str], versao: int
 ) -> bool:
     """Se todos os contratos do arquivo de derivativos já estão em dia no lake.
 
@@ -438,11 +410,12 @@ def _derivativos_em_dia(
     ``LakeWriter.origin_complete`` confirma, só pelos rodapés e pelo sidecar, que
     todas existem com o sha256 atual (e a partição do dia é a do nome). Um arquivo
     gravado sem a declaração, ou cuja conversão parou no meio, não está em dia:
-    é lido como antes. Também ``False`` com ``force``.
+    é lido como antes. O mesmo vale para um Parquet gravado sem o contrato de colunas
+    ou com outra ``contract_version``. Também ``False`` com ``force``.
     """
-    if writer.force or not writer.origin_complete(path):
+    if writer.force or not writer.origin_complete(path, contract_version=versao):
         return False
-    saidas = writer.origin_outputs(path)
+    saidas = writer.origin_outputs(path, contract_version=versao)
     prefixo = output_id(partitions, "")
     return bool(saidas) and all(o.startswith(prefixo) for o in saidas)
 
@@ -548,24 +521,30 @@ class LakeConverter:
                         alias=spec["alias"],
                         partition_keys=spec["partition_keys"],
                         partition_types=spec["partition_types"],
+                        schema_version=SCHEMA_VERSION,
                     ),
                     force=force,
                 )
             writer = writers[ds_id]
             converter_tag = f"b3-fetcher {__version__}"
+            contract = contrato(ds_id)
 
             try:
                 # Em dia no lake: pula antes de ler o bruto (montagem de rede
                 # lenta); a decisao usa so o sidecar e rodapes de Parquet.
                 if ds_id == "derivativos_agro":
-                    em_dia = _derivativos_em_dia(writer, path, partitions)
+                    em_dia = _derivativos_em_dia(
+                        writer, path, partitions, contract.version
+                    )
                 else:
-                    em_dia = writer.is_current(path, partitions=partitions)
+                    em_dia = writer.is_current(
+                        path, partitions=partitions, contract=contract
+                    )
                 if em_dia:
                     result.skipped += 1
                     continue
                 if ds_id == DATASET_ID:
-                    frames = {None: read_records(path)}
+                    frames = {None: read_records(path, source_names=True)}
                 elif ds_id == "derivativos_agro":
                     frames = dict(read_derivativos_agro(path))
                 else:
@@ -578,27 +557,26 @@ class LakeConverter:
                 # bytes: o lake as registra e só dá o arquivo por completo (pulo)
                 # quando todas existem.
                 destinos: dict[str | None, dict[str, Any]] = {}
-                for contrato in frames:
+                for ativo in frames:
                     parts = dict(partitions)
-                    if contrato is not None:
-                        parts["contrato"] = contrato
-                    destinos[contrato] = parts
+                    if ativo is not None:
+                        parts["contrato"] = ativo
+                    destinos[ativo] = parts
                 saidas = sorted(output_id(p, file_key(path)) for p in destinos.values())
                 statuses = []
-                for contrato, df in frames.items():
-                    parts = destinos[contrato]
+                for ativo, df in frames.items():
+                    parts = destinos[ativo]
                     written = writer.write_polars(
-                        _without_partitions(_cast_b3_codes(df), parts),
+                        df,
                         path,
                         partitions=parts,
+                        contract=contract,
                         converter=converter_tag,
                         origin_outputs=saidas if ds_id == "derivativos_agro" else None,
                     )
                     statuses.append(written.status)
             except Exception as exc:  # noqa: BLE001 - erro contado por arquivo
-                message = str(exc).strip()
-                first_line = message.splitlines()[0] if message else repr(exc)
-                result.errors.append(f"{path.name}: {first_line}")
+                result.errors.append(f"{path.name}: {_one_line(exc)}")
                 continue
 
             if all(status == "skipped" for status in statuses):

@@ -1,8 +1,9 @@
-"""``read_derivativos_agro`` lê pelo ``read_csv_resilient`` sem mudar a saída.
+"""``read_derivativos_agro`` lê o CSV como texto, com os nomes do cabeçalho da fonte.
 
-``fixtures/golden_derivativos_agro.json`` foi gerado com o ``pl.read_csv`` direto
-que a função usava (esquema e linhas de cada contrato, com e sem a linha
-``Status do Arquivo`` antes do cabeçalho).
+``fixtures/golden_derivativos_agro.json`` guarda o esquema e as linhas de cada
+contrato, com e sem a linha ``Status do Arquivo`` antes do cabeçalho. A leitura não
+converte nada (data, inteiros e decimais saem como texto): quem tipa é o contrato de
+colunas do dataset, na gravação (``tests/test_lake_tipado.py``).
 """
 
 from __future__ import annotations
@@ -64,7 +65,7 @@ def test_cp1252_file_is_read_instead_of_failing(tmp_path: Path) -> None:
 
     frames = read_derivativos_agro(path)
 
-    assert frames["BGI"]["ticker"].to_list() == ["BGIÇ27"]
+    assert frames["BGI"]["TckrSymb"].to_list() == ["BGIÇ27"]
 
 
 if __name__ == "__main__":  # pragma: no cover - gera o golden com a leitura atual

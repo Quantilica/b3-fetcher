@@ -77,8 +77,8 @@ def test_convert_end_to_end(tmp_path: Path) -> None:
     assert df.height == 6
     assert "ano" in df.columns
     assert df["ano"][0] == 2024
-    assert "simbolo" in df.columns
-    assert "preco_ultimo_negocio" in df.columns
+    assert "codigo_negociacao" in df.columns
+    assert "valor_ultimo_negocio" in df.columns
 
     # Second run skips
     res2 = converter.convert(raw_dir, lake_dir)
@@ -133,10 +133,10 @@ def test_indices_carteiras_lake_conversion(tmp_path: Path) -> None:
     df = scan_dataset(dataset_dir).collect()
     assert df.height == 12
     assert df["indice"][0] == "IBOV"
-    assert df.schema["ticker"] == pl.String
-    assert df["ticker"][0] == "ALOS3"
-    assert df["participacao_pct"][0] == Decimal("0.479")
-    assert df["qtd_teorica"][1] == 4043349180
+    assert df.schema["codigo_negociacao"] == pl.String
+    assert df["codigo_negociacao"][0] == "ALOS3"
+    assert df["percentual_participacao"][0] == Decimal("0.479")
+    assert df["quantidade_teorica"][1] == 4043349180
     assert df["data_carteira"][0] == dt.date(2026, 11, 3)
     assert df["redutor"][0] == Decimal("13998953.64015646")
 
@@ -171,16 +171,18 @@ def test_derivativos_agro_lake_conversion(tmp_path: Path) -> None:
     df = scan_dataset(dataset_dir).collect()
     # 5 ativos-objeto x 3 linhas + CNL (1); as linhas de EQUITY/FINANCIAL ficam de fora.
     assert df.height == 16
-    assert set(df["segmento"]) == {"AGRIBUSINESS"}
-    assert df.schema["ticker"] == pl.String
+    assert set(df["nome_segmento"]) == {"AGRIBUSINESS"}
+    assert df.schema["codigo_negociacao"] == pl.String
     assert df.schema["codigo_isin"] == pl.String
     assert df.schema["contrato"] == pl.String
-    bgi = df.filter(pl.col("ticker") == "BGIF27").row(0, named=True)
+    bgi = df.filter(pl.col("codigo_negociacao") == "BGIF27").row(0, named=True)
     assert bgi["contrato"] == "BGI"
-    assert bgi["contratos_em_aberto"] == 6044
-    assert bgi["variacao_contratos_em_aberto"] == 108
+    assert bgi["quantidade_contratos_em_aberto"] == 6044
+    assert bgi["quantidade_variacao_contratos_em_aberto"] == 108
     assert (
-        df.filter(pl.col("ticker") == "ICFH27")["variacao_contratos_em_aberto"][0]
+        df.filter(pl.col("codigo_negociacao") == "ICFH27")[
+            "quantidade_variacao_contratos_em_aberto"
+        ][0]
         == -18
     )
 

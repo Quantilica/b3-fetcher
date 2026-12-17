@@ -1,0 +1,81 @@
+# Contrato de colunas do dataset b3/indices_carteiras.
+# Lido por b3_fetcher.lake.contrato(); descreve a resposta JSON do GetPortfolioDay da B3
+# (a lista `results` mais o cabeçalho `header`, repetido em cada linha) e o Parquet que o
+# conversor grava. Os números chegam em formato brasileiro (ponto de milhar e vírgula
+# decimal). O nome na fonte das colunas do cabeçalho leva o prefixo `header.`.
+
+[dataset]
+id = "indices_carteiras"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "nome_segmento"
+nome_na_fonte = ["segment"]
+tipo = "string"
+descricao = "Segmento do ativo; a fonte não informa (sempre nulo nas carteiras coletadas)."
+
+[[coluna]]
+nome = "codigo_negociacao"
+nome_na_fonte = ["cod"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código de negociação do ativo na carteira (ticker), como ABEV3."
+
+[[coluna]]
+nome = "nome_ativo"
+nome_na_fonte = ["asset"]
+tipo = "string"
+descricao = "Nome do ativo (nome resumido da empresa ou do fundo), como a fonte publica."
+
+[[coluna]]
+nome = "especie_papel"
+nome_na_fonte = ["type"]
+tipo = "string"
+descricao = "Espécie do ativo, com os espaços de preenchimento da fonte (ON      NM, UNT     N2, CI)."
+
+[[coluna]]
+nome = "percentual_participacao"
+nome_na_fonte = ["part"]
+tipo = "decimal(12,6)"
+separador_decimal = ","
+unidade = "%"
+descricao = "Participação do ativo na carteira, em pontos percentuais com três casas decimais na fonte (a soma da carteira é 100); decimal exato para somar sem erro de ponto flutuante."
+
+[[coluna]]
+nome = "percentual_participacao_acumulada"
+nome_na_fonte = ["partAcum"]
+tipo = "decimal(12,6)"
+separador_decimal = ","
+unidade = "%"
+descricao = "Participação acumulada do ativo; a fonte não informa (sempre nula nas carteiras coletadas)."
+
+[[coluna]]
+nome = "quantidade_teorica"
+nome_na_fonte = ["theoricalQty"]
+tipo = "int64"
+unidade = "ações"
+descricao = "Quantidade teórica do ativo na carteira (ponto de milhar na fonte)."
+
+[[coluna]]
+nome = "data_carteira"
+nome_na_fonte = ["header.date"]
+tipo = "date"
+formato = "dmy"
+chave_cruzamento = true
+descricao = "Data da carteira, do cabeçalho da resposta (dd/mm/aa na fonte); repetida em todas as linhas. Nula quando a B3 não tem carteira para a data."
+
+[[coluna]]
+nome = "redutor"
+nome_na_fonte = ["header.reductor"]
+tipo = "decimal(20,8)"
+separador_decimal = ","
+descricao = "Redutor do índice, do cabeçalho da resposta, com oito casas decimais; repetido em todas as linhas. Unidade não informada pela fonte."
+
+[[coluna]]
+nome = "quantidade_teorica_total"
+nome_na_fonte = ["header.theoricalQty"]
+tipo = "int64"
+unidade = "ações"
+descricao = "Quantidade teórica total da carteira, do cabeçalho da resposta (rótulo Quantidade Teórica Total); repetida em todas as linhas."
