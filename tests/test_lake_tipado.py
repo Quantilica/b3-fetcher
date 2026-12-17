@@ -48,7 +48,7 @@ SCHEMAS: dict[str, dict[str, str]] = {
         "codigo_tipo_mercado": "string",
         "nome_resumido_empresa": "string",
         "codigo_especificacao": "string",
-        "prazo_dias_termo": "int32",
+        "prazo_termo": "string",
         "simbolo_moeda": "string",
         "valor_abertura": DEC2,
         "valor_maximo": DEC2,
@@ -301,16 +301,16 @@ def test_cotahist_values_codes_and_blank_term(tmp_path: Path) -> None:
     assert first["codigo_bdi"] == "02"  # zero à esquerda preservado
     assert first["codigo_negociacao"] == "AALR3"
     assert first["codigo_tipo_mercado"] == "30"
-    assert first["prazo_dias_termo"] == 30
+    assert first["prazo_termo"] == "030"
     assert first["codigo_tipo_registro"] == "1"
     assert first["valor_abertura"] == Decimal("10.20")
     assert first["valor_maximo"] == Decimal("10.36")
     assert first["valor_ultimo_negocio"] == Decimal("8.50")
     assert first["data_vencimento"] == date(9999, 12, 31)
     assert first["codigo_isin"].startswith("BRAALR")
-    assert second["prazo_dias_termo"] == 0  # "000" é prazo zero, não vazio
+    assert second["prazo_termo"] == "000"  # prazo zero informado, não vazio
     assert second["codigo_indice_correcao"] == "8"
-    assert third["prazo_dias_termo"] is None  # campo em branco
+    assert third["prazo_termo"] is None  # campo em branco
 
 
 def test_cotahist_bad_numeric_field_fails_the_file(tmp_path: Path) -> None:
@@ -334,16 +334,18 @@ def test_cotahist_bad_date_fails_the_file(tmp_path: Path) -> None:
     assert not _parquets(lake, COTAHIST)
 
 
-def test_cotahist_value_that_does_not_fit_the_contract_names_the_column(
+def test_cotahist_binary_bytes_in_the_term_field_are_kept_as_text(
     tmp_path: Path,
 ) -> None:
-    # TOTNEG tem cinco dígitos e cabe em int32; um prazo não numérico não lê.
-    text = _cotahist_text(**{"0": {"prazo": "3X0"}})
+    # Em 1986-1991 a fonte traz bytes binários em PRAZOT; a coluna é texto para não
+    # perdê-los.
+    text = _cotahist_text(**{"0": {"prazo": "\x00\x0f "}})
 
-    result, _ = _convert(tmp_path, COTAHIST, text=text)
+    result, lake = _convert(tmp_path, COTAHIST, text=text)
 
-    assert result.converted == 0
-    assert "prazo_dias_termo" in result.errors[0]
+    assert result.errors == []
+    [parquet] = _parquets(lake, COTAHIST)
+    assert pq.read_table(parquet).column("prazo_termo")[0].as_py() == "\x00\x0f"
 
 
 def test_derivativos_values(tmp_path: Path) -> None:

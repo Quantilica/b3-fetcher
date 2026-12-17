@@ -1,7 +1,7 @@
 {
   "fonte": "b3",
   "dataset": "indices_carteiras",
-  "gerado_em": "2026-11-09T14:11:16+00:00",
+  "gerado_em": "2026-12-17T15:18:04+00:00",
   "particoes": [
     "indice",
     "ano",
@@ -10,65 +10,85 @@
   ],
   "colunas": [
     {
-      "nome": "segmento",
+      "nome": "nome_segmento",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "2026-11-04",
+      "periodo_fim": "2026-12-14"
     },
     {
-      "nome": "ticker",
+      "nome": "codigo_negociacao",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "2026-11-04",
+      "periodo_fim": "2026-12-14"
     },
     {
-      "nome": "nome",
+      "nome": "nome_ativo",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "2026-11-04",
+      "periodo_fim": "2026-12-14"
     },
     {
-      "nome": "especie",
+      "nome": "especie_papel",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "2026-11-04",
+      "periodo_fim": "2026-12-14"
     },
     {
-      "nome": "participacao_pct",
+      "nome": "percentual_participacao",
       "tipos": [
         "decimal128(12, 6)"
-      ]
+      ],
+      "periodo_inicio": "2026-11-04",
+      "periodo_fim": "2026-12-14"
     },
     {
-      "nome": "participacao_acumulada_pct",
+      "nome": "percentual_participacao_acumulada",
       "tipos": [
         "decimal128(12, 6)"
-      ]
+      ],
+      "periodo_inicio": "2026-11-04",
+      "periodo_fim": "2026-12-14"
     },
     {
-      "nome": "qtd_teorica",
+      "nome": "quantidade_teorica",
       "tipos": [
         "int64"
-      ]
+      ],
+      "periodo_inicio": "2026-11-04",
+      "periodo_fim": "2026-12-14"
     },
     {
       "nome": "data_carteira",
       "tipos": [
         "date32[day]"
-      ]
+      ],
+      "periodo_inicio": "2026-11-04",
+      "periodo_fim": "2026-12-14"
     },
     {
       "nome": "redutor",
       "tipos": [
-        "decimal128(28, 8)"
-      ]
+        "decimal128(20, 8)"
+      ],
+      "periodo_inicio": "2026-11-04",
+      "periodo_fim": "2026-12-14"
     },
     {
-      "nome": "qtd_teorica_total",
+      "nome": "quantidade_teorica_total",
       "tipos": [
         "int64"
-      ]
+      ],
+      "periodo_inicio": "2026-11-04",
+      "periodo_fim": "2026-12-14"
     }
   ],
-  "arquivos": 7
+  "arquivos": 164
 }

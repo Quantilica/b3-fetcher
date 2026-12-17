@@ -1,167 +1,219 @@
 {
   "fonte": "b3",
   "dataset": "cotacaohistorica",
-  "gerado_em": "2026-11-09T14:11:16+00:00",
+  "gerado_em": "2026-12-17T15:18:04+00:00",
   "particoes": [
     "ano"
   ],
   "colunas": [
     {
-      "nome": "tipreg",
+      "nome": "codigo_tipo_registro",
       "tipos": [
-        "int64"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "data",
+      "nome": "data_pregao",
       "tipos": [
         "date32[day]"
-      ]
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "bdi_id",
+      "nome": "codigo_bdi",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "simbolo",
+      "nome": "codigo_negociacao",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "tipo_mercado_id",
+      "nome": "codigo_tipo_mercado",
       "tipos": [
-        "int64"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "nome_resumido",
+      "nome": "nome_resumido_empresa",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "especificacao_id",
+      "nome": "codigo_especificacao",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "prazo",
+      "nome": "prazo_termo",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
       "nome": "simbolo_moeda",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "preco_abertura",
+      "nome": "valor_abertura",
       "tipos": [
-        "decimal128(13, 2)"
-      ]
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "preco_maximo",
+      "nome": "valor_maximo",
       "tipos": [
-        "decimal128(13, 2)"
-      ]
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "preco_minimo",
+      "nome": "valor_minimo",
       "tipos": [
-        "decimal128(13, 2)"
-      ]
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "preco_medio",
+      "nome": "valor_medio",
       "tipos": [
-        "decimal128(13, 2)"
-      ]
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "preco_ultimo_negocio",
+      "nome": "valor_ultimo_negocio",
       "tipos": [
-        "decimal128(13, 2)"
-      ]
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "preco_melhor_oferta_compra",
+      "nome": "valor_melhor_oferta_compra",
       "tipos": [
-        "decimal128(13, 2)"
-      ]
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "preco_melhor_oferta_venda",
+      "nome": "valor_melhor_oferta_venda",
       "tipos": [
-        "decimal128(13, 2)"
-      ]
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
       "nome": "quantidade_negocios",
       "tipos": [
-        "int64"
-      ]
+        "int32"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
       "nome": "quantidade_titulos_negociados",
       "tipos": [
         "int64"
-      ]
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "volume_negociado",
+      "nome": "valor_total_negociado",
       "tipos": [
         "decimal128(18, 2)"
-      ]
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "preco_exercicio",
+      "nome": "valor_exercicio",
       "tipos": [
-        "decimal128(13, 2)"
-      ]
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "indice_correcao_id",
+      "nome": "codigo_indice_correcao",
       "tipos": [
-        "int64"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
       "nome": "data_vencimento",
       "tipos": [
         "date32[day]"
-      ]
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
       "nome": "fator_cotacao",
       "tipos": [
-        "int64"
-      ]
+        "int32"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "preco_exercicio_pontos",
+      "nome": "valor_exercicio_pontos",
       "tipos": [
-        "decimal128(13, 6)"
-      ]
+        "decimal128(18, 6)"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "codisi",
+      "nome": "codigo_isin",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "dismes",
+      "nome": "numero_distribuicao",
       "tipos": [
-        "int64"
-      ]
+        "int32"
+      ],
+      "periodo_inicio": "1986",
+      "periodo_fim": "2026"
     }
   ],
-  "arquivos": 3
+  "arquivos": 41
 }

@@ -7,6 +7,19 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Contrato de colunas por dataset** (`src/b3_fetcher/contratos/<dataset_id>.columns.toml`, empacotado com o fetcher e lido por `b3_fetcher.lake.contrato()`): nomes descritivos, nome na fonte, tipo, descrição e unidade de cada coluna de `cotacaohistorica`, `derivativos_agro` e `indices_carteiras`. A tabela Variáveis das páginas em `docs/datasets/` passa a derivar dele.
+- `read_records(..., source_names=True)` devolve as colunas com os nomes dos campos do layout (`DATA`, `CODNEG`, `PREABE`...), como o contrato as casa.
+
+### Alterado
+
+- **BREAKING (para quem lê o lake): os nomes das colunas mudam** (`contract_version` 2, `quantilica.schema_version` 2); os tipos ficam como eram, salvo os códigos e os decimais. `cotacaohistorica`: `data` → `data_pregao`, `simbolo` → `codigo_negociacao`, `bdi_id` → `codigo_bdi`, `tipo_mercado_id` → `codigo_tipo_mercado` (agora texto, sem zeros à esquerda), `especificacao_id` → `codigo_especificacao`, `indice_correcao_id` → `codigo_indice_correcao` (agora texto), `tipreg` → `codigo_tipo_registro` (agora texto), `prazo` → `prazo_termo`, `preco_*` → `valor_*` (`decimal(18,2)`, antes `decimal(13,2)`), `volume_negociado` → `valor_total_negociado`, `codisi` → `codigo_isin`, `dismes` → `numero_distribuicao`, `nome_resumido` → `nome_resumido_empresa`; `quantidade_negocios`, `fator_cotacao` e `dismes` passam a `int32`. `derivativos_agro`: `data_referencia` → `data_posicao`, `ticker` → `codigo_negociacao`, `ativo_objeto` → `codigo_ativo_objeto`, `segmento` → `nome_segmento`, `contratos_em_aberto` → `quantidade_contratos_em_aberto` (`int32`), `qtd_*` e `total_*` → `quantidade_*`, `id_distribuicao` → `codigo_distribuicao`, `preco_termo` → `valor_termo` (`decimal(18,2)`, antes `decimal(28,8)`). `indices_carteiras`: `ticker` → `codigo_negociacao`, `nome` → `nome_ativo`, `especie` → `especie_papel`, `participacao_pct` → `percentual_participacao`, `qtd_teorica` → `quantidade_teorica`, `qtd_teorica_total` → `quantidade_teorica_total`, `segmento` → `nome_segmento`. Texto em branco passa a ser nulo (antes, `""`). Um lake gerado por versões anteriores precisa ser reconstruído (`convert --force` não basta: misturaria colunas antigas e novas).
+- Uma coluna da fonte que o contrato não declara (um campo novo no CSV de derivativos) faz a conversão do arquivo falhar, com o nome da coluna na mensagem; antes ela era gravada como texto.
+- `read_derivativos_agro` devolve as colunas como texto, com os nomes do cabeçalho da fonte (`RptDt`, `TckrSymb`...); a conversão de tipos é do contrato. `read_indice` devolve as chaves do JSON (`cod`, `part`...) e as do cabeçalho com o prefixo `header.`.
+- A mensagem de erro de conversão de um arquivo passa a ter todas as linhas do erro do motor (antes, só a primeira), para que a coluna que falhou apareça.
+- O extra `analysis` passa a depender de um `quantilica-analytics` (e de um `quantilica-core`) com contrato de colunas tipado (`DataContract.from_toml`, `SCHEMA_VERSION`); os pisos de versão são fixados na release.
+
 ## [0.6.0] - 2026-12-09
 
 ### Adicionado

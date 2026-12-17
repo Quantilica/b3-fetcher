@@ -41,6 +41,15 @@ Para instruções completas de uso, arquitetura e referência da CLI e da API, c
 
 **[https://docs.quantilica.com](https://docs.quantilica.com)**
 
+## Contrato de colunas do lake
+
+O Parquet do lake é **tipado** e tem nomes descritivos em português (`CODNEG` → `codigo_negociacao`; `PREULT` → `valor_ultimo_negocio`; `OpnIntrst` → `quantidade_contratos_em_aberto`). Cada dataset tem um contrato de colunas, o arquivo `contratos/<dataset_id>.columns.toml` empacotado com o fetcher e lido por `b3_fetcher.lake.contrato(dataset_id)`. Ele é a fonte única de nomes e tipos: diz o nome da coluna no lake, o nome na fonte (o campo do layout do COTAHIST, o cabeçalho do CSV ou a chave do JSON), o tipo, a descrição e a unidade que alimentam a documentação. O rodapé do Parquet registra `quantilica.schema_version`, `quantilica.contract.version` e a contagem de valores que viraram nulo por falha de conversão (`quantilica.cast_nulls`).
+
+- Datas viram `date`, valores monetários e campos de vírgula implícita viram `decimal` exato, contagens viram inteiro e códigos ficam como texto. O COTAHIST continua lido com conversão estrita: um campo numérico ou de data inválido derruba o arquivo.
+- Uma coluna da fonte que o contrato não declara **faz a conversão do arquivo falhar**, com o nome da coluna na mensagem: declare-a no contrato (e suba `contract_version`) antes de reconverter.
+- Um valor que não converte para o tipo derruba o arquivo quando passa de 0,1% das linhas; abaixo disso vira nulo e é contado no rodapé.
+- Mudar o contrato (versão ou conteúdo) faz o próximo `convert` reconverter os arquivos, sem `--force`.
+
 ## Documentação dos dados
 
 O que cada dataset contém, de onde vem, como chega ao lake e os cuidados de uso: [docs/README.md](docs/README.md).

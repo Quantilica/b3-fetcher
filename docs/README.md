@@ -18,8 +18,9 @@ Termos de uso: a página da série histórica informa que os dados são de propr
 
 ## Como os conjuntos se relacionam
 
-- `ticker` (`derivativos_agro`, `indices_carteiras`) e `simbolo` (`cotacaohistorica`) são o código de negociação do papel. O ISIN aparece em `codigo_isin` (derivativos) e em `codisi` (cotações, ISIN a partir de maio de 1995, segundo o layout).
-- As ações que compõem um índice podem ser ligadas às cotações pelo ticker e pela data.
+- `codigo_negociacao` é o código de negociação do papel nos três conjuntos (o ticker). O ISIN aparece em `codigo_isin` (derivativos e cotações; nas cotações, ISIN a partir de maio de 1995, segundo o layout).
+- As ações que compõem um índice podem ser ligadas às cotações por `codigo_negociacao` e pela data (`data_carteira` e `data_pregao`).
+- As colunas do lake são tipadas e têm nomes descritivos em português, definidos no contrato de colunas de cada dataset; a tabela Variáveis de cada página mostra o nome na fonte, o tipo, a descrição e a unidade.
 
 ## Quebras que valem para mais de um conjunto
 

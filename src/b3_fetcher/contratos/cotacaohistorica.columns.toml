@@ -60,11 +60,11 @@ obrigatoria = true
 descricao = "Especificação do papel (ON, PN, UNT, CI, BDR...), com o nível de governança quando há (ON NM, PN N1); tabela ESPECI do layout, que cobre só parte dos valores."
 
 [[coluna]]
-nome = "prazo_dias_termo"
+nome = "prazo_termo"
 nome_na_fonte = ["PRAZOT"]
-tipo = "int32"
+tipo = "string"
 unidade = "dias"
-descricao = "Prazo em dias do mercado a termo (a fonte publica três caracteres, como 030). Nulo quando o campo vem em branco, que é o caso fora do termo e das opções; 0 é um prazo informado como zero."
+descricao = "Prazo em dias do mercado a termo, como a fonte publica (três caracteres, como 030). Nulo quando o campo vem em branco, que é o caso fora do termo e das opções. Fica como texto porque, em 268 registros de 1986 a 1991, o campo traz bytes binários em vez de dígitos, e a conversão em número os perderia."
 
 [[coluna]]
 nome = "simbolo_moeda"

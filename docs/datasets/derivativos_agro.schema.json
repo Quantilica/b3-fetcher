@@ -1,7 +1,7 @@
 {
   "fonte": "b3",
   "dataset": "derivativos_agro",
-  "gerado_em": "2026-11-09T14:11:16+00:00",
+  "gerado_em": "2026-12-17T15:18:04+00:00",
   "particoes": [
     "ano",
     "mes",
@@ -10,107 +10,141 @@
   ],
   "colunas": [
     {
-      "nome": "data_referencia",
+      "nome": "data_posicao",
       "tipos": [
         "date32[day]"
-      ]
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
     },
     {
-      "nome": "ticker",
+      "nome": "codigo_negociacao",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
     },
     {
       "nome": "codigo_isin",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
     },
     {
-      "nome": "ativo_objeto",
+      "nome": "codigo_ativo_objeto",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
     },
     {
       "nome": "codigo_vencimento",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
     },
     {
-      "nome": "segmento",
+      "nome": "nome_segmento",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
     },
     {
-      "nome": "contratos_em_aberto",
+      "nome": "quantidade_contratos_em_aberto",
       "tipos": [
-        "int64"
-      ]
+        "int32"
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
     },
     {
-      "nome": "variacao_contratos_em_aberto",
+      "nome": "quantidade_variacao_contratos_em_aberto",
       "tipos": [
-        "int64"
-      ]
+        "int32"
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
     },
     {
-      "nome": "id_distribuicao",
+      "nome": "codigo_distribuicao",
       "tipos": [
-        "large_string"
-      ]
+        "string"
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
     },
     {
-      "nome": "qtd_coberta",
-      "tipos": [
-        "int64"
-      ]
-    },
-    {
-      "nome": "total_posicoes_bloqueadas",
-      "tipos": [
-        "int64"
-      ]
-    },
-    {
-      "nome": "qtd_descoberta",
+      "nome": "quantidade_coberta",
       "tipos": [
         "int64"
-      ]
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
     },
     {
-      "nome": "total_posicoes",
+      "nome": "quantidade_posicoes_bloqueadas",
       "tipos": [
         "int64"
-      ]
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
     },
     {
-      "nome": "qtd_tomador",
+      "nome": "quantidade_descoberta",
       "tipos": [
         "int64"
-      ]
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
     },
     {
-      "nome": "qtd_doador",
+      "nome": "quantidade_total_posicoes",
       "tipos": [
         "int64"
-      ]
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
     },
     {
-      "nome": "qtd_atual",
+      "nome": "quantidade_tomadores",
       "tipos": [
         "int64"
-      ]
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
     },
     {
-      "nome": "preco_termo",
+      "nome": "quantidade_doadores",
       "tipos": [
-        "decimal128(28, 8)"
-      ]
+        "int64"
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
+    },
+    {
+      "nome": "quantidade_atual",
+      "tipos": [
+        "int64"
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
+    },
+    {
+      "nome": "valor_termo",
+      "tipos": [
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "2026-10-29",
+      "periodo_fim": "2026-12-15"
     }
   ],
-  "arquivos": 11
+  "arquivos": 178
 }

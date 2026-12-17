@@ -12,13 +12,13 @@ dataset:
   unidade: um ativo na carteira de um índice em uma data
   granularidade: {espacial: nacional (bolsa), temporal: data da carteira}
   formato_bruto: "JSON da resposta do serviço GetPortfolioDay (cabeçalho com data, redutor e quantidade teórica total; lista de resultados), números com ponto de milhar e vírgula decimal"
-  lake: {estado: convertido, particoes: [indice, ano, mes, dia], chave: [indice, data_carteira, ticker], colunas: 10}
+  lake: {estado: convertido, particoes: [indice, ano, mes, dia], chave: [indice, data_carteira, codigo_negociacao], colunas: 10}
   unidades_de_medida:
-    participacao_pct: "% da carteira"
-    participacao_acumulada_pct: "% da carteira (sempre nula nas amostras)"
-    qtd_teorica: "ações"
+    percentual_participacao: "% da carteira"
+    percentual_participacao_acumulada: "% da carteira (sempre nula nas amostras)"
+    quantidade_teorica: "ações"
     redutor: "não informada pela fonte"
-    qtd_teorica_total: "ações"
+    quantidade_teorica_total: "ações"
   dados_pessoais: nenhum
   eras: []
   revisado_em: 2026-11-09
@@ -48,9 +48,9 @@ Para cada um dos índices IBOV (Ibovespa B3), IBRX100 (IBrX 100), SMLL (Small Ca
 | Formato bruto | JSON da resposta do serviço GetPortfolioDay (cabeçalho com data, redutor e quantidade teórica total; lista de resultados), números com ponto de milhar e vírgula decimal |
 | Estado no lake | convertido |
 | Partições | `indice`, `ano`, `mes`, `dia` |
-| Chave | `indice`, `data_carteira`, `ticker` |
+| Chave | `indice`, `data_carteira`, `codigo_negociacao` |
 | Colunas | 10 |
-| Unidades de medida | `participacao_pct`: % da carteira; `participacao_acumulada_pct`: % da carteira (sempre nula nas amostras); `qtd_teorica`: ações; `redutor`: não informada pela fonte; `qtd_teorica_total`: ações |
+| Unidades de medida | `percentual_participacao`: % da carteira; `percentual_participacao_acumulada`: % da carteira (sempre nula nas amostras); `quantidade_teorica`: ações; `redutor`: não informada pela fonte; `quantidade_teorica_total`: ações |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
 | Revisado em | 2026-11-09 |
@@ -71,40 +71,36 @@ Para cada um dos índices IBOV (Ibovespa B3), IBRX100 (IBrX 100), SMLL (Small Ca
 
 ## Variáveis
 
-Não localizamos dicionário de dados desta resposta; as descrições abaixo vêm dos rótulos da própria resposta (por exemplo, "Quantidade Teórica Total" e "Redutor" no cabeçalho) e da conferência dos dados. O que a fonte não define está marcado como "não informado pela fonte". As colunas `indice`, `ano`, `mes` e `dia` são partições.
+Não localizamos dicionário de dados desta resposta; as descrições abaixo vêm dos rótulos da própria resposta (por exemplo, "Quantidade Teórica Total" e "Redutor" no cabeçalho) e da conferência dos dados. O que a fonte não define está marcado como "não informado pela fonte". A coluna "Na fonte" traz a chave do JSON (as do cabeçalho levam o prefixo `header.`), e os nomes das colunas do lake vêm do contrato de colunas do fetcher. `indice`, `ano`, `mes` e `dia` são partições e não estão no Parquet.
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `indice` | nome do arquivo | texto (partição) | Sigla do índice no lake | `IBOV`, `IBRX100`, `SMLL`, `IDIV`, `IFIX`, `IFIL` | todo |
-| `ano` | data do nome do arquivo | inteiro (partição) | Ano da coleta | ano de 4 dígitos | todo |
-| `mes` | data do nome do arquivo | inteiro (partição) | Mês da coleta | 1 a 12 | todo |
-| `dia` | data do nome do arquivo | inteiro (partição) | Dia da coleta | 1 a 31 | todo |
-| `segmento` | `segment` | texto | Segmento do ativo; não informado pela fonte | sempre nulo nas amostras | todo |
-| `ticker` | `cod` | texto | Código de negociação do ativo | como `ABEV3` | todo |
-| `nome` | `asset` | texto | Nome do ativo (nome resumido da empresa ou do fundo) | — | todo |
-| `especie` | `type` | texto | Espécie do ativo, com espaços de preenchimento da fonte | como `ON      NM`, `UNT     N2`, `CI` | todo |
-| `participacao_pct` | `part` | decimal(12,6) | Percentual de participação do ativo na carteira (a soma é 100) | % | todo |
-| `participacao_acumulada_pct` | `partAcum` | decimal(12,6) | Participação acumulada; não informado pela fonte | sempre nula nas amostras | todo |
-| `qtd_teorica` | `theoricalQty` | inteiro | Quantidade teórica do ativo na carteira | ações (ponto de milhar na fonte) | todo |
-| `data_carteira` | `header.date` | data | Data da carteira, do cabeçalho da resposta (`dd/mm/aa`) | — | todo |
-| `redutor` | `header.reductor` | decimal(28,8) | Redutor do índice, do cabeçalho; unidade não informada pela fonte | número decimal | todo |
-| `qtd_teorica_total` | `header.theoricalQty` | inteiro | Quantidade teórica total da carteira, do cabeçalho (rótulo "Quantidade Teórica Total") | ações | todo |
+| `nome_segmento` | `segment` | texto | Segmento do ativo; a fonte não informa (sempre nulo nas carteiras coletadas). | — | 2026-11-04 a 2026-12-14 |
+| `codigo_negociacao` | `cod` | texto | Código de negociação do ativo na carteira (ticker), como ABEV3. | — | 2026-11-04 a 2026-12-14 |
+| `nome_ativo` | `asset` | texto | Nome do ativo (nome resumido da empresa ou do fundo), como a fonte publica. | — | 2026-11-04 a 2026-12-14 |
+| `especie_papel` | `type` | texto | Espécie do ativo, com os espaços de preenchimento da fonte (ON      NM, UNT     N2, CI). | — | 2026-11-04 a 2026-12-14 |
+| `percentual_participacao` | `part` | decimal | Participação do ativo na carteira, em pontos percentuais com três casas decimais na fonte (a soma da carteira é 100); decimal exato para somar sem erro de ponto flutuante. | % | 2026-11-04 a 2026-12-14 |
+| `percentual_participacao_acumulada` | `partAcum` | decimal | Participação acumulada do ativo; a fonte não informa (sempre nula nas carteiras coletadas). | % | 2026-11-04 a 2026-12-14 |
+| `quantidade_teorica` | `theoricalQty` | inteiro | Quantidade teórica do ativo na carteira (ponto de milhar na fonte). | ações | 2026-11-04 a 2026-12-14 |
+| `data_carteira` | `header.date` | data | Data da carteira, do cabeçalho da resposta (dd/mm/aa na fonte); repetida em todas as linhas. Nula quando a B3 não tem carteira para a data. | — | 2026-11-04 a 2026-12-14 |
+| `redutor` | `header.reductor` | decimal | Redutor do índice, do cabeçalho da resposta, com oito casas decimais; repetido em todas as linhas. Unidade não informada pela fonte. | — | 2026-11-04 a 2026-12-14 |
+| `quantidade_teorica_total` | `header.theoricalQty` | inteiro | Quantidade teórica total da carteira, do cabeçalho da resposta (rótulo Quantidade Teórica Total); repetida em todas as linhas. | ações | 2026-11-04 a 2026-12-14 |
 
 ## No lake
 
 - Dataset `b3/indices_carteiras`, particionado por `indice`, `ano`, `mes` e `dia`, um Parquet por índice e coleta.
-- O JSON é lido de `results` e do cabeçalho; sem cabeçalho ou resultados, o arquivo falha.
-- Números em formato brasileiro viram decimal exato ou inteiro com conversão estrita. Percentuais com 6 casas, redutor com 8.
-- `data_carteira`, `redutor` e `qtd_teorica_total` são repetidos em todas as linhas da carteira.
+- O Parquet é tipado (`quantilica.schema_version` 2), com o contrato de colunas `contratos/indices_carteiras.columns.toml` empacotado com o fetcher. O JSON é lido de `results` e do cabeçalho; sem cabeçalho ou resultados, o arquivo falha.
+- Números em formato brasileiro viram decimal exato (`percentual_participacao` e `percentual_participacao_acumulada` com seis casas, `redutor` com oito) ou inteiro de 64 bits; a data do cabeçalho (`dd/mm/aa`) vira `date`. Os percentuais ficam decimais, e não `float64`, para que a soma de uma carteira seja exata (100).
+- `data_carteira`, `redutor` e `quantidade_teorica_total` são repetidos em todas as linhas da carteira. Os outros campos do cabeçalho (`text`, `part`, `partAcum`, `textReductor`) não vão para o lake.
 - O índice vem do nome do arquivo e precisa ser um dos seis conhecidos; a data da partição também vem do nome (a data da coleta), enquanto `data_carteira` vem do conteúdo.
-- Esquema de referência (`indices_carteiras.schema.json`): 10 colunas, de sete carteiras.
+- Esquema de referência (`indices_carteiras.schema.json`): 10 colunas, de seis carteiras.
 
 ## Cuidados de uso
 
 - **A data da partição é a da coleta.** Use `data_carteira` como data da carteira. Em todos os arquivos convertidos as duas coincidem, mas a B3 só devolve a carteira vigente, então coletar mais tarde não recupera carteiras antigas.
 - **Sem histórico.** O bruto conferido tem três dias; para uma série de composições é preciso acumular coletas.
-- **Duas colunas sempre nulas.** `segmento` e `participacao_acumulada_pct` são nulas nas 7 carteiras convertidas (2026-11-09).
-- **Espaços na espécie.** `especie` mantém os espaços de preenchimento da fonte (`ON      NM`); aplique `str.replace_all(r"\s+", " ")` antes de agrupar.
+- **Duas colunas sempre nulas.** `nome_segmento` e `percentual_participacao_acumulada` são nulas nas 7 carteiras convertidas (2026-11-09).
+- **Espaços na espécie.** `especie_papel` mantém os espaços de preenchimento da fonte (`ON      NM`); aplique `str.replace_all(r"\s+", " ")` antes de agrupar.
 - **Definições.** Quantidade teórica, redutor e participação não têm definição na resposta; a metodologia de cada índice está no site da B3.
 - **Termos de uso.** Veja os termos citados na licença.
 
@@ -120,8 +116,8 @@ ibov = c.filter(pl.col("indice") == "IBOV")
 ultima = ibov.select(pl.col("data_carteira").max()).collect().item()
 top10 = (
     ibov.filter(pl.col("data_carteira") == ultima)
-    .sort("participacao_pct", descending=True)
-    .select("ticker", "nome", "participacao_pct")
+    .sort("percentual_participacao", descending=True)
+    .select("codigo_negociacao", "nome_ativo", "percentual_participacao")
     .head(10)
     .collect()
 )
