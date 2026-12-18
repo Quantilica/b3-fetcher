@@ -5,7 +5,7 @@
 
 [dataset]
 id = "cotacaohistorica"
-contract_version = 2
+contract_version = 3
 colunas_extras = "erro"
 
 [[coluna]]
@@ -44,7 +44,7 @@ nome = "codigo_tipo_mercado"
 nome_na_fonte = ["TPMERC"]
 tipo = "string"
 obrigatoria = true
-descricao = "Código do mercado em que o papel está cadastrado, sem zeros à esquerda: 10 vista, 12 exercício de opções de compra, 13 exercício de opções de venda, 17 leilão, 20 fracionário, 30 termo, 50 futuro com retenção de ganho, 60 futuro com movimentação contínua, 70 opções de compra, 80 opções de venda (tabela TPMERC do layout; os dados trazem também 21, que a tabela não define)."
+descricao = "Código do mercado em que o papel está cadastrado, como o arquivo grava, com três posições e zeros à esquerda (`010`): 010 vista, 012 exercício de opções de compra, 013 exercício de opções de venda, 017 leilão, 020 fracionário, 030 termo, 050 futuro com retenção de ganho, 060 futuro com movimentação contínua, 070 opções de compra, 080 opções de venda (tabela TPMERC do layout, que lista os códigos sem zeros à esquerda; os dados trazem também 021, que a tabela não define)."
 
 [[coluna]]
 nome = "nome_resumido_empresa"

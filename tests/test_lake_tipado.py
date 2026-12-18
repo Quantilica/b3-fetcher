@@ -36,6 +36,12 @@ DATE = "date32[day]"
 DEC2 = "decimal128(18, 2)"
 
 COTAHIST = "cotacaohistorica"
+# contract_version de cada dataset (cotacaohistorica subiu para 3: TPMERC com zeros).
+CONTRACT_VERSION = {
+    "cotacaohistorica": 3,
+    "derivativos_agro": 2,
+    "indices_carteiras": 2,
+}
 AGRO = "derivativos_agro"
 INDICES = "indices_carteiras"
 
@@ -181,7 +187,7 @@ def test_contract_is_packaged_and_found_by_importlib_resources(
 
     assert isinstance(contract, DataContract)
     assert contract.dataset_id == dataset_id
-    assert contract.version == 2
+    assert contract.version == CONTRACT_VERSION[dataset_id]
     assert contract.conformado
     assert contract.colunas_extras == "erro"
     assert contrato(dataset_id) is contract  # cached
@@ -264,7 +270,7 @@ def test_footer_records_schema_contract_and_converter(
             for k, v in (pq.read_schema(parquet).metadata or {}).items()
         }
         assert meta["quantilica.schema_version"] == "2"
-        assert meta["quantilica.contract.version"] == "2"
+        assert meta["quantilica.contract.version"] == str(CONTRACT_VERSION[dataset_id])
         assert meta["quantilica.contract.id"] == dataset_id
         assert meta["quantilica.source_id"] == SOURCE_ID
         assert meta["quantilica.dataset_id"] == dataset_id
@@ -277,7 +283,7 @@ def test_footer_records_schema_contract_and_converter(
         (lake / SOURCE_ID / dataset_id / "_dataset.json").read_text()
     )
     assert descriptor["schema_version"] == 2
-    assert descriptor["contract_version"] == 2
+    assert descriptor["contract_version"] == CONTRACT_VERSION[dataset_id]
 
 
 # --- values ---------------------------------------------------------------------------
@@ -300,7 +306,7 @@ def test_cotahist_values_codes_and_blank_term(tmp_path: Path) -> None:
     assert first["data_pregao"] == date(2024, 1, 2)
     assert first["codigo_bdi"] == "02"  # zero à esquerda preservado
     assert first["codigo_negociacao"] == "AALR3"
-    assert first["codigo_tipo_mercado"] == "30"
+    assert first["codigo_tipo_mercado"] == "030"  # as três posições do arquivo
     assert first["prazo_termo"] == "030"
     assert first["codigo_tipo_registro"] == "1"
     assert first["valor_abertura"] == Decimal("10.20")
@@ -447,10 +453,11 @@ def test_second_run_skips_and_edited_contract_reconverts(
     assert (again.converted, again.skipped) == (0, 1)
 
     # Contrato editado (outra versão): a conversão anterior deixa de valer.
+    version = CONTRACT_VERSION[dataset_id]
     edited = DataContract.from_toml(
         contrato(dataset_id)
         .to_toml()
-        .replace("contract_version = 2", "contract_version = 3")
+        .replace(f"contract_version = {version}", f"contract_version = {version + 1}")
     )
     monkeypatch.setattr("b3_fetcher.lake.contrato", lambda _id: edited)
     redone = converter.convert(raw, lake, datasets=[dataset_id])

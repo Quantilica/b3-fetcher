@@ -113,6 +113,11 @@ def _layout() -> list[dict[str, Any]]:
     return fields
 
 
+#: Numeric fields of the layout that are codes, not quantities: with ``source_names``
+#: (the lake) they stay text with the zeros of the file (``TPMERC`` ``010``).
+_TEXT_CODE_FIELDS = frozenset({"TPMERC"})
+
+
 def _blank_to_null(expr: pl.Expr) -> pl.Expr:
     """Strip a field and turn an all-blank field into null (never other values)."""
     stripped = expr.str.strip_chars()
@@ -137,7 +142,13 @@ def _field_expr(field: dict[str, Any], *, source_names: bool = False) -> pl.Expr
         collapsed = raw.str.replace_all(r"\s+", " ")
         return collapsed.str.strip_chars().alias(name)
     if field["kind"] == "int":
-        return _blank_to_null(raw).cast(pl.Int64, strict=True).alias(name)
+        value = _blank_to_null(raw)
+        if source_names and field["raw_name"] in _TEXT_CODE_FIELDS:
+            # A code of the layout kept as written (``010``): still strict, a value
+            # that is not a number raises, but the leading zeros stay.
+            valid = value.cast(pl.Int64, strict=True).is_not_null()
+            return pl.when(valid).then(value).otherwise(None).alias(name)
+        return value.cast(pl.Int64, strict=True).alias(name)
     if field["kind"] == "decimal":
         decimals = field["decimals"]
         digits = _blank_to_null(raw).str.zfill(decimals + 1)
@@ -196,7 +207,9 @@ def read_records(filepath: Path, *, source_names: bool = False) -> pl.DataFrame:
         filepath: Path to a downloaded ``.zip`` or extracted ``.txt``.
         source_names: Name the columns after the fields of the B3 layout
             (``DATA``, ``CODNEG``, ``PREABE``...), which is how the lake's column
-            contract matches them, instead of the normalized layout names.
+            contract matches them, instead of the normalized layout names. The
+            market-type code (``TPMERC``) is then text with its three positions
+            (``010``), not an integer.
 
     Returns:
         A Polars DataFrame with one row per quotation record, columns named

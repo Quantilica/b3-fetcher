@@ -97,7 +97,7 @@ Descrições e códigos vêm do documento oficial "Layout do arquivo - Cotaçõe
 | `data_pregao` | `DATA` | data | Data do pregão (AAAAMMDD na fonte). | — | 1986 a 2026 |
 | `codigo_bdi` | `CODBDI` | texto | Código BDI, usado para classificar os papéis no Boletim Diário de Informações, com dois caracteres como a fonte publica (02 é o lote padrão); tabela CODBDI do layout. | — | 1986 a 2026 |
 | `codigo_negociacao` | `CODNEG` | texto | Código de negociação do papel (ticker, como PETR4), com até 12 caracteres. | — | 1986 a 2026 |
-| `codigo_tipo_mercado` | `TPMERC` | texto | Código do mercado em que o papel está cadastrado, sem zeros à esquerda: 10 vista, 12 exercício de opções de compra, 13 exercício de opções de venda, 17 leilão, 20 fracionário, 30 termo, 50 futuro com retenção de ganho, 60 futuro com movimentação contínua, 70 opções de compra, 80 opções de venda (tabela TPMERC do layout; os dados trazem também 21, que a tabela não define). | — | 1986 a 2026 |
+| `codigo_tipo_mercado` | `TPMERC` | texto | Código do mercado em que o papel está cadastrado, como o arquivo grava, com três posições e zeros à esquerda (`010`): 010 vista, 012 exercício de opções de compra, 013 exercício de opções de venda, 017 leilão, 020 fracionário, 030 termo, 050 futuro com retenção de ganho, 060 futuro com movimentação contínua, 070 opções de compra, 080 opções de venda (tabela TPMERC do layout, que lista os códigos sem zeros à esquerda; os dados trazem também 021, que a tabela não define). | — | 1986 a 2026 |
 | `nome_resumido_empresa` | `NOMRES` | texto | Nome resumido da empresa emissora do papel, truncado pela fonte em 12 caracteres, com espaços repetidos reduzidos a um. | — | 1986 a 2026 |
 | `codigo_especificacao` | `ESPECI` | texto | Especificação do papel (ON, PN, UNT, CI, BDR...), com o nível de governança quando há (ON NM, PN N1); tabela ESPECI do layout, que cobre só parte dos valores. | — | 1986 a 2026 |
 | `prazo_termo` | `PRAZOT` | texto | Prazo em dias do mercado a termo, como a fonte publica (três caracteres, como 030). Nulo quando o campo vem em branco, que é o caso fora do termo e das opções. Fica como texto porque, em 268 registros de 1986 a 1991, o campo traz bytes binários em vez de dígitos, e a conversão em número os perderia. | dias | 1986 a 2026 |
@@ -126,7 +126,7 @@ Descrições e códigos vêm do documento oficial "Layout do arquivo - Cotaçõe
 - A partição `ano` vem do nome do arquivo (`..._A<ano>` ou o ano no nome), não da coluna `data_pregao`.
 - O Parquet é tipado (`quantilica.schema_version` 2), com o contrato de colunas `contratos/cotacaohistorica.columns.toml` empacotado com o fetcher. Só os registros `01` entram. Campos de texto são aparados e têm espaços repetidos reduzidos a um; texto em branco vira nulo; campos numéricos em branco viram nulo; qualquer valor que não caiba no tipo do layout faz a conversão do arquivo falhar, em vez de virar nulo.
 - Datas viram `date`; campos com vírgula implícita viram decimal exato (`decimal(18,2)`, e `decimal(18,6)` nos pontos de exercício), nunca ponto flutuante; contagens viram `int32` ou `int64`.
-- Códigos (`codigo_bdi`, `codigo_negociacao`, `codigo_isin`) e a especificação ficam como texto. Os códigos que o layout declara numéricos (`codigo_tipo_mercado`, `codigo_indice_correcao`, `codigo_tipo_registro`) são gravados como texto sem zeros à esquerda (`10`, não `010`), a forma das tabelas TPMERC e INDOPC do layout.
+- Códigos (`codigo_bdi`, `codigo_negociacao`, `codigo_isin`) e a especificação ficam como texto. O `codigo_tipo_mercado` mantém as três posições do arquivo (`010`, não `10`), como o `codigo_bdi` mantém `02`; as tabelas TPMERC e BDI do layout listam os mesmos códigos sem zeros à esquerda (`10`, `2`), então a junção com elas pede `lpad`. Os outros códigos que o layout declara numéricos (`codigo_indice_correcao`, `codigo_tipo_registro`) são gravados como texto sem zeros à esquerda (`1`, não `01`).
 - `prazo_termo` fica como texto de três caracteres (`030`) porque, em 268 registros de 1986 a 1991, o campo traz bytes binários em vez de dígitos; o texto os preserva.
 - Os registros vêm em Latin-1; o conversor trata como UTF-8 as poucas linhas que, lidas em Latin-1, passariam de 245 caracteres e decodificam em UTF-8 com exatamente 245.
 - O esquema de referência (`cotacaohistorica.schema.json`) tem 26 colunas, gerado de uma conversão das amostras de 1986, 2012 e 2026.
@@ -136,7 +136,7 @@ Descrições e códigos vêm do documento oficial "Layout do arquivo - Cotaçõe
 - **Sem ajuste de proventos.** A fonte avisa que as cotações são fornecidas na moeda e forma de cotação da época, sem ajuste para inflação nem para proventos (dividendos, bonificações, subscrição). Retornos calculados direto do preço de fechamento erram nos dias de desdobramentos, grupamentos e proventos.
 - **Moeda da época.** Em 1986 as amostras trazem `CZ$` e `CR$`; compare preços entre épocas só depois de converter moedas.
 - **Cotação por lote.** Quando `fator_cotacao` é 1000, o preço é por lote de mil; divida o preço pelo fator para obter o preço unitário. Em 2026 há linhas com fatores 100, 10000 e 1000000 que o layout não descreve (evidência: amostra de 2026, 2026-11-09).
-- **Uma ação, várias linhas.** O mesmo papel pode aparecer em mercados diferentes. Para o preço de um papel no mercado à vista em lote padrão, filtre `codigo_tipo_mercado = '10'` e `codigo_bdi = '02'`; no PETR4 de 2026 isso dá uma linha por pregão (210 linhas em 210 pregões, amostra de 2026-11-09).
+- **Uma ação, várias linhas.** O mesmo papel pode aparecer em mercados diferentes. Para o preço de um papel no mercado à vista em lote padrão, filtre `codigo_tipo_mercado = '010'` e `codigo_bdi = '02'`; no PETR4 de 2026 isso dá uma linha por pregão (210 linhas em 210 pregões, amostra de 2026-11-09).
 - **Códigos fora das tabelas do layout.** Nas amostras há códigos de BDI que a tabela da revisão de 05/10/2020 não lista: `30` (5 linhas em 2012) e `34`, `36`, `35`, `93`, `13` e `92` em 2026; e o tipo de mercado `21` (2.106 linhas em 2026). Não atribuímos significado a eles; a fonte não os descreve nesse documento.
 - **Especificação além da tabela.** As amostras trazem especificações como `ON NM`, `PN N1`, `UNT N2` e `DRN` que não constam da tabela anexa; a tabela do layout cobre só parte dos valores (em 2026, 2.930.502 de 3.398.579 linhas têm valor fora da tabela distribuída com o fetcher).
 - **Tabelas auxiliares do fetcher.** O fetcher distribui cópias das tabelas do layout (`codbdi`, `especi`, `indopc`, `tpmerc`) em `read_dimension`. A cópia de `especi` (100 valores) difere da revisão de 05/10/2020: não tem, por exemplo, `CI ATZ`, `FIDC` nem `ON ATZ`, e traz `PNF`, `PNG` e `PNH`, que a revisão não lista; a descrição de alguns valores `... P` está truncada. Não use essas cópias como referência única.
@@ -156,7 +156,7 @@ cot = pl.scan_parquet("lake/b3/cotacaohistorica/**/*.parquet", hive_partitioning
 petr4 = (
     cot.filter(
         (pl.col("codigo_negociacao") == "PETR4")
-        & (pl.col("codigo_tipo_mercado") == "10")
+        & (pl.col("codigo_tipo_mercado") == "010")
         & (pl.col("codigo_bdi") == "02")
         & (pl.col("ano") == 2026)
     )

@@ -163,6 +163,25 @@ def test_invalid_values_raise_instead_of_becoming_null(tmp_path: Path, field, va
         _read_line(tmp_path, line)
 
 
+def test_market_type_keeps_its_three_positions_with_source_names(tmp_path: Path):
+    line = _detail_line(tipo_mercado_id="010")
+    path = tmp_path / "COTAHIST.txt"
+    path.write_text(line + "\n", encoding="latin-1")
+
+    assert read_records(path).row(0, named=True)["tipo_mercado_id"] == 10
+    lake_row = read_records(path, source_names=True).row(0, named=True)
+    assert lake_row["TPMERC"] == "010"
+    assert lake_row["CODBDI"] == "02"  # the other code of the layout, as written
+
+
+def test_market_type_with_source_names_is_still_strict(tmp_path: Path):
+    path = tmp_path / "COTAHIST.txt"
+    path.write_text(_detail_line(tipo_mercado_id="0X0") + "\n", encoding="latin-1")
+
+    with pytest.raises(pl.exceptions.InvalidOperationError):
+        read_records(path, source_names=True)
+
+
 def test_read_records_reads_zip(tmp_path: Path):
     archive = tmp_path / "COTAHIST_D02012024.zip"
     with zipfile.ZipFile(archive, "w") as zf:
