@@ -82,7 +82,7 @@ Não localizamos dicionário de dados desta resposta; as descrições abaixo vê
 | `percentual_participacao` | `part` | decimal | Participação do ativo na carteira, em pontos percentuais com três casas decimais na fonte (a soma da carteira é 100); decimal exato para somar sem erro de ponto flutuante. | % | 2026-11-04 a 2026-12-14 |
 | `percentual_participacao_acumulada` | `partAcum` | decimal | Participação acumulada do ativo; a fonte não informa (sempre nula nas carteiras coletadas). | % | 2026-11-04 a 2026-12-14 |
 | `quantidade_teorica` | `theoricalQty` | inteiro | Quantidade teórica do ativo na carteira (ponto de milhar na fonte). | ações | 2026-11-04 a 2026-12-14 |
-| `data_carteira` | `header.date` | data | Data da carteira, do cabeçalho da resposta (dd/mm/aa na fonte); repetida em todas as linhas. Nula quando a B3 não tem carteira para a data. | — | 2026-11-04 a 2026-12-14 |
+| `data_carteira` | `header.date` | data | Data da carteira, do cabeçalho da resposta (dd/mm/aa na fonte, ano de dois dígitos: de 00 a 49 vale 2000 a 2049, de 50 a 99, 1950 a 1999, pivo_ano = 50); repetida em todas as linhas. Nula quando a B3 não tem carteira para a data. | — | 2026-11-04 a 2026-12-14 |
 | `redutor` | `header.reductor` | decimal | Redutor do índice, do cabeçalho da resposta, com oito casas decimais; repetido em todas as linhas. Unidade não informada pela fonte. | — | 2026-11-04 a 2026-12-14 |
 | `quantidade_teorica_total` | `header.theoricalQty` | inteiro | Quantidade teórica total da carteira, do cabeçalho da resposta (rótulo Quantidade Teórica Total); repetida em todas as linhas. | ações | 2026-11-04 a 2026-12-14 |
 
@@ -90,7 +90,7 @@ Não localizamos dicionário de dados desta resposta; as descrições abaixo vê
 
 - Dataset `b3/indices_carteiras`, particionado por `indice`, `ano`, `mes` e `dia`, um Parquet por índice e coleta.
 - O Parquet é tipado (`quantilica.schema_version` 2), com o contrato de colunas `contratos/indices_carteiras.columns.toml` empacotado com o fetcher. O JSON é lido de `results` e do cabeçalho; sem cabeçalho ou resultados, o arquivo falha.
-- Números em formato brasileiro viram decimal exato (`percentual_participacao` e `percentual_participacao_acumulada` com seis casas, `redutor` com oito) ou inteiro de 64 bits; a data do cabeçalho (`dd/mm/aa`) vira `date`. Os percentuais ficam decimais, e não `float64`, para que a soma de uma carteira seja exata (100).
+- Números em formato brasileiro viram decimal exato (`percentual_participacao` e `percentual_participacao_acumulada` com seis casas, `redutor` com oito) ou inteiro de 64 bits; a data do cabeçalho (`dd/mm/aa`) vira `date` pelo contrato (formato `dmy2`, `pivo_ano = 50`; nos 187 arquivos de carteira do bruto, de 2026-11-04 a 2026-12-18, todas as datas convertem). Os percentuais ficam decimais, e não `float64`, para que a soma de uma carteira seja exata (100).
 - `data_carteira`, `redutor` e `quantidade_teorica_total` são repetidos em todas as linhas da carteira. Os outros campos do cabeçalho (`text`, `part`, `partAcum`, `textReductor`) não vão para o lake.
 - O índice vem do nome do arquivo e precisa ser um dos seis conhecidos; a data da partição também vem do nome (a data da coleta), enquanto `data_carteira` vem do conteúdo.
 - Esquema de referência (`indices_carteiras.schema.json`): 10 colunas, de seis carteiras.

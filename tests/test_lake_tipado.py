@@ -40,7 +40,7 @@ COTAHIST = "cotacaohistorica"
 CONTRACT_VERSION = {
     "cotacaohistorica": 3,
     "derivativos_agro": 2,
-    "indices_carteiras": 2,
+    "indices_carteiras": 3,
 }
 AGRO = "derivativos_agro"
 INDICES = "indices_carteiras"
@@ -422,6 +422,49 @@ def test_indices_values(tmp_path: Path) -> None:
     assert first["data_carteira"] == date(2026, 11, 3)
     assert first["redutor"] == Decimal("13998953.64015646")
     assert first["quantidade_teorica_total"] == 93_803_750_400
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("03/11/26", date(2026, 11, 3)),
+        ("1/2/49", date(2049, 2, 1)),  # pivo_ano = 50: 00 a 49 valem 20aa
+        ("31/12/50", date(1950, 12, 31)),  # 50 a 99 valem 19aa
+        ("03/11/2026", date(2026, 11, 3)),  # ano de quatro dígitos: formato dmy
+    ],
+)
+def test_indices_data_da_carteira_com_ano_de_dois_digitos(
+    tmp_path: Path, texto: str, esperado: date
+) -> None:
+    payload = json.loads(
+        (FIXTURES / "indices_carteiras_IBOV_response.json").read_text()
+    )
+    payload["header"]["date"] = texto
+
+    result, lake = _convert(tmp_path, INDICES, text=json.dumps(payload))
+
+    assert (result.converted, result.errors) == (1, [])
+    [parquet] = _parquets(lake, INDICES)
+    rows = pq.read_table(parquet).to_pylist()
+    assert {r["data_carteira"] for r in rows} == {esperado}
+    footer = pq.read_metadata(parquet).metadata
+    assert json.loads(footer.get(b"quantilica.cast_nulls", b"{}")) == {}
+
+
+@pytest.mark.parametrize("texto", ["31/02/26", "2026-11-03", "03/11/26 10:00"])
+def test_indices_data_da_carteira_invalida_derruba_o_arquivo(
+    tmp_path: Path, texto: str
+) -> None:
+    payload = json.loads(
+        (FIXTURES / "indices_carteiras_IBOV_response.json").read_text()
+    )
+    payload["header"]["date"] = texto
+
+    result, lake = _convert(tmp_path, INDICES, text=json.dumps(payload))
+
+    assert result.converted == 0
+    assert "data_carteira" in result.errors[0]
+    assert not _parquets(lake, INDICES)
 
 
 def test_indices_new_source_column_fails_with_a_useful_message(

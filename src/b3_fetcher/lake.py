@@ -327,13 +327,6 @@ def read_derivativos_agro(path: Path) -> dict[str, pl.DataFrame]:
     }
 
 
-def _data_da_carteira(texto: str) -> dt.date:
-    """Data do cabeçalho do JSON (``dd/mm/aa`` ou ``dd/mm/aaaa``)."""
-    return dt.datetime.strptime(
-        texto, "%d/%m/%y" if len(texto) == 8 else "%d/%m/%Y"
-    ).date()
-
-
 def _sem_milhar(texto: str | None) -> str | None:
     """Inteiro com ponto de milhar (``93.828.197.827``) sem os pontos."""
     return None if texto is None else texto.replace(".", "")
@@ -344,7 +337,7 @@ def read_indice(path: Path) -> pl.DataFrame:
 
     As colunas levam as chaves da resposta (``segment``, ``cod``, ``asset``,
     ``type``, ``part``, ``partAcum``, ``theoricalQty``) e, para o cabeçalho
-    repetido em cada linha, ``header.date`` (já data), ``header.reductor`` e
+    repetido em cada linha, ``header.date`` (texto, ``dd/mm/aa``), ``header.reductor`` e
     ``header.theoricalQty``; os números ficam como texto (os decimais em formato
     brasileiro, as quantidades sem o ponto de milhar) e o contrato de colunas os
     converte na gravação.
@@ -375,12 +368,14 @@ def read_indice(path: Path) -> pl.DataFrame:
             "theoricalQty": pl.String,
         },
     )
-    data_carteira = _data_da_carteira(header["date"]) if not vazia else None
+    # A data do cabeçalho (``dd/mm/aa``) segue como a resposta a escreve: o contrato
+    # a lê (formatos ``dmy`` e ``dmy2``, este com o ``pivo_ano`` declarado).
+    data_carteira = None if vazia else header["date"]
     return df.with_columns(
         # Quantidades são inteiros com ponto de milhar (``4.043.349.180``): o ponto
         # sai aqui, porque um valor como ``1.234`` seria ambíguo para o contrato.
         pl.col("theoricalQty").str.replace_all(".", "", literal=True),
-        pl.lit(data_carteira, dtype=pl.Date).alias("header.date"),
+        pl.lit(data_carteira, dtype=pl.String).alias("header.date"),
         pl.lit(header.get("reductor"), dtype=pl.String).alias("header.reductor"),
         pl.lit(_sem_milhar(header.get("theoricalQty")), dtype=pl.String).alias(
             "header.theoricalQty"

@@ -6,7 +6,7 @@
 
 [dataset]
 id = "indices_carteiras"
-contract_version = 2
+contract_version = 3
 colunas_extras = "erro"
 
 [[coluna]]
@@ -62,9 +62,10 @@ descricao = "Quantidade teórica do ativo na carteira (ponto de milhar na fonte)
 nome = "data_carteira"
 nome_na_fonte = ["header.date"]
 tipo = "date"
-formato = "dmy"
+formato = ["dmy", "dmy2"]
+pivo_ano = 50
 chave_cruzamento = true
-descricao = "Data da carteira, do cabeçalho da resposta (dd/mm/aa na fonte); repetida em todas as linhas. Nula quando a B3 não tem carteira para a data."
+descricao = "Data da carteira, do cabeçalho da resposta (dd/mm/aa na fonte, ano de dois dígitos: de 00 a 49 vale 2000 a 2049, de 50 a 99, 1950 a 1999, pivo_ano = 50); repetida em todas as linhas. Nula quando a B3 não tem carteira para a data."
 
 [[coluna]]
 nome = "redutor"
