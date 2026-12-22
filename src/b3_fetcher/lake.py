@@ -85,6 +85,7 @@ DATASET_SPECS = {
     },
 }
 
+
 @cache
 def contrato(dataset_id: str) -> DataContract:
     """Return the packaged column contract of ``dataset_id`` (cached).
