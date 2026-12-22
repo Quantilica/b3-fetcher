@@ -67,7 +67,7 @@ def make_app(fake: FakeB3) -> B3FetcherApp:
     )
     return B3FetcherApp(
         name="b3-fetcher",
-        groups_dict={"derivativos_agro": {}, "indices_carteiras": {}},
+        groups_dict={"derivativos-agro": {}, "indices-carteiras": {}},
         aliases_dict={},
         list_datasets=list_datasets,
         path_builder=path_builder,
@@ -107,13 +107,15 @@ def test_download_entry_two_steps_and_idempotent(tmp_path: Path) -> None:
     app = make_app(fake)
     entry = next(
         e
-        for e in list_datasets("derivativos_agro", today=dt.date(2026, 10, 29))
+        for e in list_datasets("derivativos-agro", today=dt.date(2026, 10, 29))
         if e["date"] == "2026-10-29"
     )
     out = app.download_entry(entry, tmp_path)
-    assert (
-        out
-        == tmp_path / "derivativos_agro" / "2026" / "derivativos_agro-2026-10-29.csv"
+    assert out == (
+        tmp_path
+        / "derivativos-agro"
+        / "2026"
+        / "derivativos-agro_2026-10-29@20261029.csv"
     )
     assert out.read_bytes() == CSV
     assert out.with_name(out.name + ".manifest.json").exists()
@@ -125,7 +127,7 @@ def test_download_entry_two_steps_and_idempotent(tmp_path: Path) -> None:
 
 def test_download_entry_without_file_is_not_an_error(tmp_path: Path) -> None:
     app = make_app(FakeB3(set()))
-    entry = list_datasets("derivativos_agro", today=dt.date(2026, 11, 2))[-1]
+    entry = list_datasets("derivativos-agro", today=dt.date(2026, 11, 2))[-1]
     out = app.download_entry(entry, tmp_path)
     assert not out.exists()
 
@@ -134,7 +136,7 @@ def test_check_entry_statuses(tmp_path: Path) -> None:
     app = make_app(FakeB3({"2026-10-29"}))
     entries = {
         e["date"]: e
-        for e in list_datasets("derivativos_agro", today=dt.date(2026, 10, 30))
+        for e in list_datasets("derivativos-agro", today=dt.date(2026, 10, 30))
     }
     assert app.check_entry(entries["2026-10-29"], tmp_path).action == "download"
     assert app.check_entry(entries["2026-10-30"], tmp_path).action == "skip-unavailable"
@@ -146,15 +148,15 @@ def test_portfolio_name_uses_header_date(tmp_path: Path) -> None:
     app = make_app(FakeB3(set()))
     entry = next(
         e
-        for e in list_datasets("indices_carteiras", today=dt.date(2026, 11, 4))
+        for e in list_datasets("indices-carteiras", today=dt.date(2026, 11, 4))
         if e["indice"] == "IBOV"
     )
     out = app.download_entry(entry, tmp_path)
     assert out == (
         tmp_path
-        / "indices_carteiras"
+        / "indices-carteiras"
         / "2026"
-        / "indices_carteiras-IBOV-2026-11-03.json"
+        / "indices-carteiras_2026-11-03_ibov@20261103.json"
     )
     assert json.loads(out.read_bytes())["header"]["date"] == "03/11/26"
 

@@ -27,10 +27,10 @@ _DERIV = FIXTURES / "derivatives_open_position_20261029.csv"
 _INDICE = FIXTURES / "indices_carteiras_IBOV_response.json"
 
 _COTAHIST_NOMES = ("COTAHIST_A2024@20241021.txt", "COTAHIST_A2023@20241021.txt")
-_DERIV_NOMES = ("derivativos_agro-2026-10-29.csv", "derivativos_agro-2026-10-30.csv")
+_DERIV_NOMES = ("derivativos-agro_2026-10-29.csv", "derivativos-agro_2026-10-30.csv")
 _INDICE_NOMES = (
-    "indices_carteiras-IBOV-2026-11-03.json",
-    "indices_carteiras-IBOV-2026-11-04.json",
+    "indices-carteiras_2026-11-03_ibov.json",
+    "indices-carteiras_2026-11-04_ibov.json",
 )
 
 
@@ -38,8 +38,8 @@ def _bruto(tmp_path: Path) -> Path:
     raw = tmp_path / "raw"
     for grupo, fixture, nomes in (
         ("cotacaohistorica", _COTAHIST, _COTAHIST_NOMES),
-        ("derivativos_agro", _DERIV, _DERIV_NOMES),
-        ("indices_carteiras", _INDICE, _INDICE_NOMES),
+        ("derivativos-agro", _DERIV, _DERIV_NOMES),
+        ("indices-carteiras", _INDICE, _INDICE_NOMES),
     ):
         pasta = raw / grupo
         pasta.mkdir(parents=True)
@@ -117,7 +117,7 @@ def leituras(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 @pytest.mark.parametrize(
-    "dataset", ["cotacaohistorica", "derivativos_agro", "indices_carteiras"]
+    "dataset", ["cotacaohistorica", "derivativos-agro", "indices-carteiras"]
 )
 def test_segunda_rodada_nao_le_o_bruto(
     tmp_path: Path, leituras: list[str], dataset: str
@@ -138,8 +138,8 @@ def test_segunda_rodada_nao_le_o_bruto(
     ("dataset", "leitor"),
     [
         ("cotacaohistorica", "read_records"),
-        ("derivativos_agro", "read_derivativos_agro"),
-        ("indices_carteiras", "read_indice"),
+        ("derivativos-agro", "read_derivativos_agro"),
+        ("indices-carteiras", "read_indice"),
     ],
 )
 def test_force_reconverte_lendo_o_bruto(
@@ -159,9 +159,9 @@ def test_bruto_novo_converte_e_o_resto_pula(
 ) -> None:
     raw, lake = _bruto(tmp_path), tmp_path / "lake"
     converter.convert(raw, lake)
-    shutil.copy(_DERIV, raw / "derivativos_agro" / "derivativos_agro-2026-10-31.csv")
+    shutil.copy(_DERIV, raw / "derivativos-agro" / "derivativos-agro_2026-10-31.csv")
     shutil.copy(
-        _INDICE, raw / "indices_carteiras" / "indices_carteiras-IBOV-2026-11-05.json"
+        _INDICE, raw / "indices-carteiras" / "indices-carteiras_2026-11-05_ibov.json"
     )
     _sidecars(raw)
 
@@ -178,13 +178,13 @@ def test_bruto_alterado_com_o_mesmo_nome_e_reconvertido(
     tmp_path: Path, leituras: list[str]
 ) -> None:
     raw, lake = _bruto(tmp_path), tmp_path / "lake"
-    converter.convert(raw, lake, datasets=["derivativos_agro"])
-    alvo = raw / "derivativos_agro" / "derivativos_agro-2026-10-29.csv"
+    converter.convert(raw, lake, datasets=["derivativos-agro"])
+    alvo = raw / "derivativos-agro" / "derivativos-agro_2026-10-29.csv"
     alvo.write_text(_DERIV.read_text() + "\n")
     _sidecars(raw)
 
     leituras.clear()
-    res = converter.convert(raw, lake, datasets=["derivativos_agro"])
+    res = converter.convert(raw, lake, datasets=["derivativos-agro"])
     assert not res.errors, res.errors
     assert (res.converted, res.skipped) == (1, 1)
     assert leituras.count("read_derivativos_agro") == 1
@@ -195,11 +195,11 @@ def test_sem_sidecar_o_espiao_de_hash_dispara(
 ) -> None:
     # Prova de que o espião funciona: sem sidecar o bruto é hasheado lendo-o.
     raw, lake = _bruto(tmp_path), tmp_path / "lake"
-    converter.convert(raw, lake, datasets=["derivativos_agro"])
+    converter.convert(raw, lake, datasets=["derivativos-agro"])
     for sidecar in raw.rglob("*.manifest.json"):
         sidecar.unlink()
     leituras.clear()
-    converter.convert(raw, lake, datasets=["derivativos_agro"])
+    converter.convert(raw, lake, datasets=["derivativos-agro"])
     assert "hash" in leituras
 
 
@@ -219,17 +219,17 @@ def test_derivativos_interrompido_no_contrato_k_completa_na_rodada_seguinte(
 
     with monkeypatch.context() as m:
         m.setattr(LakeWriter, "write_polars", falha_no_quarto)
-        r1 = converter.convert(raw, lake, datasets=["derivativos_agro"])
+        r1 = converter.convert(raw, lake, datasets=["derivativos-agro"])
     assert (r1.converted, r1.skipped, len(r1.errors)) == (1, 0, 1)
 
     # 3 dos 6 contratos do 10-29 estão no lake: sem a declaração seria pulo eterno
     leituras.clear()
-    r2 = converter.convert(raw, lake, datasets=["derivativos_agro"])
+    r2 = converter.convert(raw, lake, datasets=["derivativos-agro"])
     assert (r2.converted, r2.skipped, r2.errors) == (1, 1, [])
     assert leituras.count("read_derivativos_agro") == 1  # só o arquivo incompleto
 
     leituras.clear()
-    r3 = converter.convert(raw, lake, datasets=["derivativos_agro"])
+    r3 = converter.convert(raw, lake, datasets=["derivativos-agro"])
     assert (r3.converted, r3.skipped, r3.errors) == (0, 2, [])
     assert leituras == []
 
@@ -246,14 +246,14 @@ def test_lake_sem_declaracao_reconverte_uma_vez_e_depois_pula(
 
     with monkeypatch.context() as m:  # lake gravado antes da declaração
         m.setattr(LakeWriter, "write_polars", sem_decl)
-        r0 = converter.convert(raw, lake, datasets=["derivativos_agro"])
+        r0 = converter.convert(raw, lake, datasets=["derivativos-agro"])
     assert (r0.converted, r0.skipped) == (2, 0)
 
-    r1 = converter.convert(raw, lake, datasets=["derivativos_agro"])
+    r1 = converter.convert(raw, lake, datasets=["derivativos-agro"])
     assert (r1.converted, r1.skipped, r1.errors) == (2, 0, [])
 
     leituras.clear()
-    r2 = converter.convert(raw, lake, datasets=["derivativos_agro"])
+    r2 = converter.convert(raw, lake, datasets=["derivativos-agro"])
     assert (r2.converted, r2.skipped, r2.errors) == (0, 2, [])
     assert leituras == []
 
@@ -262,14 +262,14 @@ def test_arquivo_sem_linhas_agro_segue_dando_erro_a_cada_build(
     tmp_path: Path,
 ) -> None:
     raw = tmp_path / "raw"
-    (raw / "derivativos_agro").mkdir(parents=True)
+    (raw / "derivativos-agro").mkdir(parents=True)
     cab = _DERIV.read_text().splitlines()[0]
-    (raw / "derivativos_agro" / "derivativos_agro-2026-10-29.csv").write_text(
+    (raw / "derivativos-agro" / "derivativos-agro_2026-10-29.csv").write_text(
         cab + "\n"
     )
     _sidecars(raw)
     lake = tmp_path / "lake"
-    r1 = converter.convert(raw, lake, datasets=["derivativos_agro"])
-    r2 = converter.convert(raw, lake, datasets=["derivativos_agro"])
+    r1 = converter.convert(raw, lake, datasets=["derivativos-agro"])
+    r2 = converter.convert(raw, lake, datasets=["derivativos-agro"])
     assert len(r1.errors) == len(r2.errors) == 1
     assert (r2.converted, r2.skipped) == (0, 0)

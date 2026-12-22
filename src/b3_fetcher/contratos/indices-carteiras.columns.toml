@@ -1,11 +1,11 @@
-# Contrato de colunas do dataset b3/indices_carteiras.
+# Contrato de colunas do dataset b3/indices-carteiras.
 # Lido por b3_fetcher.lake.contrato(); descreve a resposta JSON do GetPortfolioDay da B3
 # (a lista `results` mais o cabeçalho `header`, repetido em cada linha) e o Parquet que o
 # conversor grava. Os números chegam em formato brasileiro (ponto de milhar e vírgula
 # decimal). O nome na fonte das colunas do cabeçalho leva o prefixo `header.`.
 
 [dataset]
-id = "indices_carteiras"
+id = "indices-carteiras"
 contract_version = 3
 colunas_extras = "erro"
 

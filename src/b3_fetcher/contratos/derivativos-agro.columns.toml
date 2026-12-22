@@ -1,11 +1,11 @@
-# Contrato de colunas do dataset b3/derivativos_agro.
+# Contrato de colunas do dataset b3/derivativos-agro.
 # Lido por b3_fetcher.lake.contrato(); descreve o arquivo DerivativesOpenPosition da B3
 # (CSV com ponto e vírgula, datas AAAA-MM-DD, vírgula decimal) já filtrado no segmento
 # AGRIBUSINESS e o Parquet que o conversor grava. O ativo-objeto também é a partição
 # `contrato` (a coluna fica no Parquet porque a partição tem outro nome).
 
 [dataset]
-id = "derivativos_agro"
+id = "derivativos-agro"
 contract_version = 2
 colunas_extras = "erro"
 

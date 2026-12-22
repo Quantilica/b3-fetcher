@@ -1,6 +1,6 @@
 ---
 dataset:
-  id: indices_carteiras
+  id: indices-carteiras
   fonte: b3
   titulo: Composição teórica dos índices da B3
   resumo: Carteira teórica vigente de seis índices da B3 (IBOV, IBRX100, SMLL, IDIV, IFIX e IFIL), com cada ativo, a participação e a quantidade teórica.
@@ -37,7 +37,7 @@ Para cada um dos índices IBOV (Ibovespa B3), IBRX100 (IBrX 100), SMLL (Small Ca
 
 | Campo | Valor |
 |---|---|
-| Dataset | `b3/indices_carteiras` |
+| Dataset | `b3/indices-carteiras` |
 | Órgão | B3 S.A. - Brasil, Bolsa, Balcão |
 | Página oficial | https://www.b3.com.br/pt_br/market-data-e-indices/indices/indices-amplos/indice-ibovespa-ibovespa-composicao-da-carteira.htm |
 | Licença | Não informado pela fonte. Veja os Termos e Condições de Uso da B3: https://www.b3.com.br/pt_br/termos-de-uso-e-protecao-de-dados/termos-de-uso/ |
@@ -59,7 +59,7 @@ Para cada um dos índices IBOV (Ibovespa B3), IBRX100 (IBrX 100), SMLL (Small Ca
 ## Origem e coleta
 
 - O fetcher consulta o serviço `GetPortfolioDay` do site de índices da B3, um índice por vez. O serviço só devolve a carteira vigente; o parâmetro de data é ignorado. O IBrX 100 se chama `IBXX` na API; com `IBRX100` o serviço responde vazio.
-- No bruto, cada coleta é `indices_carteiras-<ÍNDICE>-<AAAA-MM-DD>.json`, em que a data é a do dia da coleta.
+- No bruto, cada coleta é `indices-carteiras_<AAAA-MM-DD>_<índice>@<AAAAMMDD>.json`, em que o índice é a sigla em minúsculas (`ibov`, `ibrx100`) e a data e o carimbo são os do dia da coleta. A partição `indice=` do lake guarda a sigla em maiúsculas (`IBOV`). Os arquivos coletados antes da convenção do identificador não têm carimbo.
 - Conferido em 2026-11-09 pela listagem do bruto: 18 arquivos, os seis índices em 2026-11-04, 2026-11-05 e 2026-11-06. Não há histórico anterior.
 
 ## Conteúdo
@@ -88,12 +88,12 @@ Não localizamos dicionário de dados desta resposta; as descrições abaixo vê
 
 ## No lake
 
-- Dataset `b3/indices_carteiras`, particionado por `indice`, `ano`, `mes` e `dia`, um Parquet por índice e coleta.
-- O Parquet é tipado (`quantilica.schema_version` 2), com o contrato de colunas `contratos/indices_carteiras.columns.toml` empacotado com o fetcher. O JSON é lido de `results` e do cabeçalho; sem cabeçalho ou resultados, o arquivo falha.
+- Dataset `b3/indices-carteiras`, particionado por `indice`, `ano`, `mes` e `dia`, um Parquet por índice e coleta.
+- O Parquet é tipado (`quantilica.schema_version` 2), com o contrato de colunas `contratos/indices-carteiras.columns.toml` empacotado com o fetcher. O JSON é lido de `results` e do cabeçalho; sem cabeçalho ou resultados, o arquivo falha.
 - Números em formato brasileiro viram decimal exato (`percentual_participacao` e `percentual_participacao_acumulada` com seis casas, `redutor` com oito) ou inteiro de 64 bits; a data do cabeçalho (`dd/mm/aa`) vira `date` pelo contrato (formato `dmy2`, `pivo_ano = 50`; nos 187 arquivos de carteira do bruto, de 2026-11-04 a 2026-12-18, todas as datas convertem). Os percentuais ficam decimais, e não `float64`, para que a soma de uma carteira seja exata (100).
 - `data_carteira`, `redutor` e `quantidade_teorica_total` são repetidos em todas as linhas da carteira. Os outros campos do cabeçalho (`text`, `part`, `partAcum`, `textReductor`) não vão para o lake.
 - O índice vem do nome do arquivo e precisa ser um dos seis conhecidos; a data da partição também vem do nome (a data da coleta), enquanto `data_carteira` vem do conteúdo.
-- Esquema de referência (`indices_carteiras.schema.json`): 10 colunas, de seis carteiras.
+- Esquema de referência (`indices-carteiras.schema.json`): 10 colunas, de seis carteiras.
 
 ## Cuidados de uso
 
@@ -111,7 +111,7 @@ Os dez maiores pesos do IBOV na carteira mais recente coletada:
 ```python
 import polars as pl
 
-c = pl.scan_parquet("lake/b3/indices_carteiras/**/*.parquet", hive_partitioning=True)
+c = pl.scan_parquet("lake/b3/indices-carteiras/**/*.parquet", hive_partitioning=True)
 ibov = c.filter(pl.col("indice") == "IBOV")
 ultima = ibov.select(pl.col("data_carteira").max()).collect().item()
 top10 = (

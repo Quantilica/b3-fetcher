@@ -39,11 +39,11 @@ COTAHIST = "cotacaohistorica"
 # contract_version de cada dataset (cotacaohistorica subiu para 3: TPMERC com zeros).
 CONTRACT_VERSION = {
     "cotacaohistorica": 3,
-    "derivativos_agro": 2,
-    "indices_carteiras": 3,
+    "derivativos-agro": 2,
+    "indices-carteiras": 3,
 }
-AGRO = "derivativos_agro"
-INDICES = "indices_carteiras"
+AGRO = "derivativos-agro"
+INDICES = "indices-carteiras"
 
 SCHEMAS: dict[str, dict[str, str]] = {
     COTAHIST: {

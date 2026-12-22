@@ -1,8 +1,8 @@
 """B3 dataset catalog.
 
 ``cotacaohistorica`` (COTAHIST) is published as one ZIP per year, covering 1986 up
-to the current year. ``derivativos_agro`` (daily, A4 two-step token) and
-``indices_carteiras`` (current index portfolios) complete the catalog.
+to the current year. ``derivativos-agro`` (daily, A4 two-step token) and
+``indices-carteiras`` (current index portfolios) complete the catalog.
 """
 
 from __future__ import annotations
@@ -14,8 +14,10 @@ from typing import Any
 from .constants import (
     DATASET_ID,
     DEFAULT_LOOKBACK_BUSINESS_DAYS,
+    DERIVATIVOS_AGRO_ID,
     FILE_NAMES,
     INDICES,
+    INDICES_CARTEIRAS_ID,
     LOOKBACK_ENV,
     MIN_YEAR,
 )
@@ -35,14 +37,14 @@ GROUPS = {
 GROUP_ALIASES: dict[str, list[str]] = {}
 
 EXPANDED_GROUPS = {
-    "derivativos_agro": {
+    DERIVATIVOS_AGRO_ID: {
         "name": "Derivativos Agropecuários",
         "description": (
             "Posições em aberto em derivativos (DerivativesOpenPosition), "
             "segmento AGRIBUSINESS: BGI, CCM, ICF, SJC e demais."
         ),
     },
-    "indices_carteiras": {
+    INDICES_CARTEIRAS_ID: {
         "name": "Composição de Carteiras de Índices",
         "description": (
             "Composição e pesos teóricos vigentes dos índices da B3 "
@@ -55,10 +57,7 @@ EXPANDED_GROUPS = {
 # sondagem de 2026-11-03 não achou ``fileName`` do ``requestname`` nem tabela para
 # ele. Sem fonte, sem dataset.
 
-EXPANDED_GROUP_ALIASES: dict[str, list[str]] = {
-    "derivativos-agro": ["derivativos_agro"],
-    "indices-carteiras": ["indices_carteiras"],
-}
+EXPANDED_GROUP_ALIASES: dict[str, list[str]] = {}
 
 ALL_GROUPS = {**GROUPS, **EXPANDED_GROUPS}
 ALL_GROUP_ALIASES = {**GROUP_ALIASES, **EXPANDED_GROUP_ALIASES}
@@ -94,14 +93,14 @@ def list_datasets(
     """List the available B3 dataset partitions.
 
     Args:
-        group: Group name or alias (``cotacaohistorica``, ``derivativos_agro``,
-            ``indices_carteiras``). ``None`` lists ``cotacaohistorica``.
+        group: Group name or alias (``cotacaohistorica``, ``derivativos-agro``,
+            ``indices-carteiras``). ``None`` lists ``cotacaohistorica``.
         today: Reference date (tests); defaults to today.
 
     Returns:
-        Entries for the requested group. ``derivativos_agro`` lists one entry per
+        Entries for the requested group. ``derivativos-agro`` lists one entry per
         business day of the lookback window (``B3_LOOKBACK_DAYS``, default 5);
-        ``indices_carteiras`` lists one entry per index (the endpoint only serves
+        ``indices-carteiras`` lists one entry per index (the endpoint only serves
         the current portfolio).
 
     Raises:
@@ -128,28 +127,28 @@ def list_datasets(
             for year in range(MIN_YEAR, today.year + 1)
         ]
 
-    if canonical_group == "derivativos_agro":
+    if canonical_group == DERIVATIVOS_AGRO_ID:
         return [
             {
-                "id": f"derivativos_agro-{day.isoformat()}",
-                "group": "derivativos_agro",
-                "dataset_id": "derivativos_agro",
+                "id": f"{DERIVATIVOS_AGRO_ID}_{day.isoformat()}",
+                "group": DERIVATIVOS_AGRO_ID,
+                "dataset_id": DERIVATIVOS_AGRO_ID,
                 "date": day.isoformat(),
                 "year": day.year,
-                "file_name": FILE_NAMES["derivativos_agro"],
-                "url": build_requestname_url(FILE_NAMES["derivativos_agro"], day),
+                "file_name": FILE_NAMES[DERIVATIVOS_AGRO_ID],
+                "url": build_requestname_url(FILE_NAMES[DERIVATIVOS_AGRO_ID], day),
                 "protocol": "requestname",
                 "ext": "csv",
             }
             for day in business_days(today, _lookback())
         ]
 
-    # indices_carteiras
+    # indices-carteiras
     return [
         {
-            "id": f"indices_carteiras-{indice}",
-            "group": "indices_carteiras",
-            "dataset_id": "indices_carteiras",
+            "id": f"{INDICES_CARTEIRAS_ID}_{today.isoformat()}_{indice.lower()}",
+            "group": INDICES_CARTEIRAS_ID,
+            "dataset_id": INDICES_CARTEIRAS_ID,
             "indice": indice,
             "date": today.isoformat(),
             "year": today.year,

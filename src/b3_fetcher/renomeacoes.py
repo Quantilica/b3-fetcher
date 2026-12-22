@@ -15,10 +15,8 @@ arquivos diários:
   -> ``cotacaohistorica-diario/<ano>/cotacaohistorica-diario_AAAA-MM-DD@<c>.<ext>``
   e ``cotacaohistorica-mensal/<ano>/cotacaohistorica_AAAAMM@<c>.<ext>`` ->
   ``cotacaohistorica-mensal/<ano>/cotacaohistorica-mensal_AAAA-MM@<c>.<ext>``. O
-  formato do diário foi conferido no bruto real; o do mensal **não foi confirmado**
-  (não há cópia dele no bruto local nem em fixture do repositório além do formato
-  que o ``lake`` já assume, ``cotacaohistorica_AAAAMM``), e a regra o cobre pelo
-  formato mais provável: se algum nome real fugir dele, a regra recusa (``ValueError``)
+  formato do diário e o do mensal foram conferidos nos
+  nomes reais do acervo; se algum nome fugir deles, a regra recusa (``ValueError``)
   em vez de adivinhar.
 
 O carimbo ``@AAAAMMDD`` não se inventa na renomeação: arquivos sem carimbo
