@@ -7,6 +7,10 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Corrigido
+
+- **O COTAHIST anual do ano novo não vira erro de coleta em janeiro.** O catálogo gera o arquivo do ano corrente em 1º de janeiro, mas a B3 só o publica depois do primeiro pregão; a entrada do ano corrente passa a levar `pending_publication` nos primeiros 30 dias do ano (o 404 vira "ainda não publicado", sem efeito no código de saída). Passada a folga, o 404 volta a ser erro. Um teste passa a recusar ano final literal em `catalog*.py`.
+
 ## [0.7.0] - 2026-12-22
 
 ### Adicionado

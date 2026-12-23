@@ -11,6 +11,13 @@ COTAHIST_BASE_URL = "https://bvmf.bmfbovespa.com.br/InstDados/SerHist/COTAHIST_"
 # A série histórica começa em 1986 (COTAHIST_A1985.zip responde 404).
 MIN_YEAR = 1986
 
+# O catálogo gera o arquivo anual do ano corrente em 1º de janeiro, mas a B3 só o
+# publica depois do primeiro pregão do ano; até lá o 404 é "ainda não publicado".
+# A entrada do ano corrente leva ``pending_publication`` durante esta folga, contada
+# desde 1º de janeiro (cobre o recesso e o primeiro pregão com margem). Estimativa,
+# não medida; passada a folga, o 404 volta a ser erro.
+ANNUAL_PENDING_GRACE_DAYS = 30
+
 DATASET_ID = "cotacaohistorica"
 DERIVATIVOS_AGRO_ID = "derivativos-agro"
 INDICES_CARTEIRAS_ID = "indices-carteiras"

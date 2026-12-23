@@ -12,6 +12,7 @@ import os
 from typing import Any
 
 from .constants import (
+    ANNUAL_PENDING_GRACE_DAYS,
     DATASET_ID,
     DEFAULT_LOOKBACK_BUSINESS_DAYS,
     DERIVATIVOS_AGRO_ID,
@@ -87,6 +88,30 @@ def _lookback() -> int:
     return max(1, value)
 
 
+def _annual_entries(today: dt.date) -> list[dict[str, Any]]:
+    """COTAHIST anual de ``MIN_YEAR`` ao ano de ``today``.
+
+    O do ano corrente leva ``pending_publication`` nos primeiros
+    ``ANNUAL_PENDING_GRACE_DAYS`` dias do ano, antes do primeiro pregão publicado.
+    """
+    pending_until = dt.date(today.year, 1, 1) + dt.timedelta(
+        days=ANNUAL_PENDING_GRACE_DAYS
+    )
+    entries: list[dict[str, Any]] = []
+    for year in range(MIN_YEAR, today.year + 1):
+        entry: dict[str, Any] = {
+            "id": f"{DATASET_ID}-{year}",
+            "group": DATASET_ID,
+            "year": year,
+            "url": build_annual_url(year),
+            "ext": "zip",
+        }
+        if year == today.year and today <= pending_until:
+            entry["pending_publication"] = True
+        entries.append(entry)
+    return entries
+
+
 def list_datasets(
     group: str | None = None, *, today: dt.date | None = None
 ) -> list[dict[str, Any]]:
@@ -116,16 +141,7 @@ def list_datasets(
     today = today or dt.date.today()
 
     if canonical_group == DATASET_ID:
-        return [
-            {
-                "id": f"{DATASET_ID}-{year}",
-                "group": DATASET_ID,
-                "year": year,
-                "url": build_annual_url(year),
-                "ext": "zip",
-            }
-            for year in range(MIN_YEAR, today.year + 1)
-        ]
+        return _annual_entries(today)
 
     if canonical_group == DERIVATIVOS_AGRO_ID:
         return [
