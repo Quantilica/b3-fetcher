@@ -23,15 +23,13 @@ import json
 import logging
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
-from functools import cache
-from importlib import resources
 from pathlib import Path
 from typing import Any
 
 try:
     import polars as pl
-    from quantilica.analytics.lake import LakeWriter, output_id
+    from quantilica.analytics.lake import ConvertResult, LakeWriter, output_id
+    from quantilica.analytics.lake_comum import load_packaged_contract, one_line
     from quantilica.analytics.reader import read_csv_resilient
     from quantilica.analytics.schema import DataContract
     from quantilica.core.lake import (
@@ -62,8 +60,6 @@ logger = logging.getLogger(__name__)
 
 SOURCE_ID = "b3"
 CONTRACTS_PACKAGE = "b3_fetcher"
-CONTRACTS_DIR = "contratos"
-CONTRACT_SUFFIX = ".columns.toml"
 PARTITION_KEYS = ["ano"]
 PARTITION_TYPES = partition_types_for(PARTITION_KEYS)
 
@@ -86,7 +82,6 @@ DATASET_SPECS = {
 }
 
 
-@cache
 def contrato(dataset_id: str) -> DataContract:
     """Return the packaged column contract of ``dataset_id`` (cached).
 
@@ -97,16 +92,7 @@ def contrato(dataset_id: str) -> DataContract:
         FileNotFoundError: The dataset has no packaged contract.
         ContratoInvalido: The contract breaks the rules of a typed contract.
     """
-    resource = (
-        resources.files(CONTRACTS_PACKAGE)
-        / CONTRACTS_DIR
-        / f"{dataset_id}{CONTRACT_SUFFIX}"
-    )
-    if not resource.is_file():
-        raise FileNotFoundError(
-            f"sem contrato de colunas empacotado para {dataset_id!r}"
-        )
-    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
+    return load_packaged_contract(CONTRACTS_PACKAGE, dataset_id)
 
 
 DATASET_ALIASES = {"cotahist": DATASET_ID}
@@ -125,15 +111,6 @@ _INDICE = re.compile(
 _YMD = re.compile(
     r"(?:^|[-_@])(?P<ano>(?:19|20)\d{2})[-_]?(?P<mes>0[1-9]|1[0-2])[-_]?(?P<dia>0[1-9]|[12]\d|3[01])(?:[-_@.]|$)"
 )
-
-
-@dataclass
-class ConvertResult:
-    """Counts of a conversion run; ``errors`` holds one message per failure."""
-
-    converted: int = 0
-    skipped: int = 0
-    errors: list[str] = field(default_factory=list)
 
 
 def year_from_path(path: Path) -> str | None:
@@ -464,15 +441,8 @@ def read_indice(path: Path) -> pl.DataFrame:
     )
 
 
-def _one_line(exc: BaseException, limit: int = 600) -> str:
-    """The error message on one line, so a cast failure keeps its column and examples.
-
-    The writer's message for a failed cast lists the columns on the lines after the
-    first; keeping only the first would hide which column broke.
-    """
-    parts = [line.strip() for line in str(exc).splitlines() if line.strip()]
-    text = " ".join(parts) if parts else repr(exc)
-    return text if len(text) <= limit else text[: limit - 1] + "…"
+#: Corte, em caracteres, da mensagem de erro no relatório da conversão.
+ERROR_LIMIT = 600
 
 
 def _derivativos_em_dia(
@@ -657,7 +627,7 @@ class LakeConverter:
                     )
                     statuses.append(written.status)
             except Exception as exc:  # noqa: BLE001 - erro contado por arquivo
-                result.errors.append(f"{path.name}: {_one_line(exc)}")
+                result.errors.append(f"{path.name}: {one_line(exc, ERROR_LIMIT)}")
                 continue
 
             if all(status == "skipped" for status in statuses):

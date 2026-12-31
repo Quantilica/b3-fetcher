@@ -11,6 +11,7 @@ from typing import Any, cast
 
 from quantilica.cli.sdk import CheckPlan, CheckPlanItem, FetcherApp
 from quantilica.core.http import HttpClient
+from quantilica.core.lazy_convert import lazy_lake_convert
 from quantilica.core.registry import FetcherInfo
 from quantilica.core.sync import FreshnessPolicy
 
@@ -359,23 +360,11 @@ fetcher = B3FetcherApp(
 )
 
 
-def convert(
-    input_dir: Path,
-    lake_dir: Path,
-    *,
-    dataset: list[str] | None = None,
-    force: bool = False,
-) -> Any:
-    """Converte arquivos brutos da B3 (COTAHIST, derivativos, índices) para o lake."""
-    try:
-        from b3_fetcher import lake
-    except ImportError as exc:
-        raise ImportError(
-            "Conversão para o lake requer o extra 'analysis'. "
-            "Instale com: quantilica install b3 --extra analysis"
-        ) from exc
-
-    return lake.converter.convert(input_dir, lake_dir, datasets=dataset, force=force)
+convert = lazy_lake_convert(
+    "b3_fetcher",
+    install_name="b3",
+    doc="Converte arquivos brutos da B3 (COTAHIST, derivativos, índices) para o lake.",
+)
 
 
 fetcher.command_convert(convert)
