@@ -22,6 +22,7 @@ import datetime as dt
 import json
 import logging
 import re
+import warnings
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
@@ -476,7 +477,18 @@ class LakeConverter:
         return list(DATASET_SPECS)
 
     def all_datasets(self) -> list[str]:
-        """All dataset ids supported by this converter."""
+        """All dataset ids supported by this converter.
+
+        .. deprecated::
+            Sai na próxima versão MAJOR. Use :meth:`datasets`, que devolve a
+            mesma lista.
+        """
+        warnings.warn(
+            "LakeConverter.all_datasets está obsoleto e sai na próxima versão MAJOR; "
+            "use LakeConverter.datasets, que devolve a mesma lista",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         return list(DATASET_SPECS)
 
     def convert(

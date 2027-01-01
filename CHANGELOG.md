@@ -5,6 +5,12 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Descontinuado
+
+- **`LakeConverter.all_datasets` emite `DeprecationWarning` quando usado** e será removido na próxima versão MAJOR. Use `LakeConverter.datasets`, que devolve a mesma lista.
+
 ## [0.7.2] - 2027-01-01
 
 ### Alterado
